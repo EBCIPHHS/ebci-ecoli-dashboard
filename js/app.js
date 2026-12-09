@@ -1,3 +1,11 @@
+function drawReviewChart(element,traces,layout,config){
+  layout={...layout,font:{family:'Segoe UI, system-ui, sans-serif',size:13,color:'#40594b'},title:undefined,paper_bgcolor:'#f3f6ed',plot_bgcolor:'#f3f6ed',margin:{l:65,r:32,t:38,b:58},hoverlabel:{bgcolor:'#f3f6ed',bordercolor:'#bdcbb5',font:{color:'#263f32'}}};
+  if(layout.xaxis)layout.xaxis={...layout.xaxis,gridcolor:'#e5eadd',showgrid:!!layout.yaxis?.ticktext,showline:false,zeroline:false,tickangle:0,nticks:4};
+  if(layout.yaxis)layout.yaxis={...layout.yaxis,gridcolor:'#e5eadd',zeroline:false,nticks:5};
+  if(traces[0]?.orientation==='h' || layout.yaxis?.ticktext)layout.margin.l=window.innerWidth<600?145:220;
+  traces=traces.map(t=>t.type==='scatter'?{...t,line:{...t.line,color:t.line?.color||'#426f5b',width:2.5},marker:{...t.marker,color:t.marker?.color||'#426f5b',size:t.marker?.size||7,line:t.marker?.line||{color:'#f3f6ed',width:1.5}}}:t);
+  return Plotly.newPlot(element,traces,layout,{...config,displayModeBar:false,responsive:true});
+}
 // EBCI Water Quality — public-facing dashboard helpers
 function gm(values){
   const v = values.filter(x => x > 0 && isFinite(x));
@@ -47,6 +55,7 @@ function palette(){
 function statusFor(val, gm30, n30){
   const T = thresholds();
   const P = palette();
+  if(!Number.isFinite(val)||val<0)return {code:'Unavailable',color:'#778477'};
   if (isFinite(val) && val >= T.stv) return {code:'Advisory', color:P.advisory};
   if (n30 >= 2 && gm30 != null && gm30 >= T.gm) return {code:'Advisory', color:(P.gmAdvisory || '#C2410C')};
   if (isFinite(val) && val >= T.legacy_single_sample && val < T.stv) return {code:'Caution', color:P.caution};
@@ -61,11 +70,7 @@ function siteStatusClass(siteOrStatus){
   }
   return statusClass(siteOrStatus);
 }
-function publicGuidance(status){
-  if(status === 'Advisory') return 'Avoid swimming or wading here right now.';
-  if(status === 'Caution') return 'Use extra caution; consider waiting or limiting contact.';
-  return 'Use normal precautions for natural waters.';
-}
+function publicGuidance(status){return 'Historical collection only. Follow posted advisories; today’s conditions are not established.';}
 
 function statusDetails(val, gm30, n30, status){
   const T = thresholds();
@@ -78,30 +83,30 @@ function statusDetails(val, gm30, n30, status){
   if(status === 'Advisory'){
     if(latestHigh && gmHigh){
       return {
-        driver:'Latest sample + 30-day GM',
+        driver:'Latest collection + 30-day GM',
         display_status:'Advisory (latest + GM)',
-        reason:`Latest sample is ${valueText} CFU/100 mL and 30-day GM is ${gmText} CFU/100 mL; both are at or above Advisory thresholds.`
+        reason:`Latest collection is ${valueText} E. coli /100 mL and 30-day GM is ${gmText} E. coli /100 mL; both are at or above Advisory thresholds.`
       };
     }
     if(gmHigh){
       return {
         driver:'30-day GM',
         display_status:'Advisory (30-day GM)',
-        reason:`30-day GM is ${gmText} CFU/100 mL, at or above the GM Advisory threshold of ${T.gm}. The latest sample may look lower, but recent overall conditions are still elevated.`
+        reason:`30-day GM is ${gmText} E. coli /100 mL, at or above the GM Advisory threshold of ${T.gm}. The latest collection may look lower, but recent overall conditions are still elevated.`
       };
     }
     return {
-      driver:'Latest sample',
-      display_status:'Advisory (latest sample)',
-      reason:`Latest sample is ${valueText} CFU/100 mL, at or above the single-sample Advisory threshold of ${T.stv}.`
+      driver:'Latest collection',
+      display_status:'Advisory (latest collection)',
+      reason:`Latest collection is ${valueText} E. coli /100 mL, at or above the single-collection Advisory threshold of ${T.stv}.`
     };
   }
 
   if(status === 'Caution'){
     return {
-      driver:'Latest sample',
-      display_status:'Caution (latest sample)',
-      reason:`Latest sample is ${valueText} CFU/100 mL, which falls in the Caution range (${T.legacy_single_sample}–${T.stv - 1}).`
+      driver:'Latest collection',
+      display_status:'Caution (latest collection)',
+      reason:`Latest collection is ${valueText} E. coli /100 mL, which falls in the Caution range (${T.legacy_single_sample}–${T.stv - 1}).`
     };
   }
 
@@ -109,29 +114,17 @@ function statusDetails(val, gm30, n30, status){
     return {
       driver:'Below thresholds',
       display_status:'Good',
-      reason:`Latest sample is below the Caution range and the 30-day GM is ${gmText} CFU/100 mL, below the GM Advisory threshold of ${T.gm}.`
+      reason:`Latest collection is below the Caution range and the 30-day GM is ${gmText} E. coli /100 mL, below the GM Advisory threshold of ${T.gm}.`
     };
   }
   return {
-    driver:'Latest sample below Caution',
+    driver:'Latest collection below Caution',
     display_status:'Good',
-    reason:`Latest sample is below the Caution range. A 30-day GM needs at least 2 recent samples and is not currently calculated for this site.`
+    reason:`Latest collection is below the Caution range. A 30-day GM needs at least 2 recent collections and is not currently calculated for this site.`
   };
 }
 
-function snapshotSentence(advCount, cauCount, total, latestAdvCount=0, gmAdvCount=0){
-  if(total === 0) return 'No current site summaries are available.';
-  if(advCount > 0){
-    const pieces = [];
-    if(latestAdvCount > 0) pieces.push(`${latestAdvCount} driven by the latest sample`);
-    if(gmAdvCount > 0) pieces.push(`${gmAdvCount} driven by the 30-day GM`);
-    const driverText = pieces.length ? ` (${pieces.join('; ')})` : '';
-    const cautionText = cauCount > 0 ? ` ${cauCount} additional site${cauCount===1?' is':'s are'} in Caution.` : '';
-    return `${advCount} of ${total} monitored site${total===1?'':'s'} currently ${advCount===1?'has':'have'} an Advisory status${driverText}.${cautionText} The boxes below show whether the concern is the newest sample or the 30-day GM.`;
-  }
-  if(cauCount > 0) return `${cauCount} of ${total} monitored site${total===1?'':'s'} currently ${cauCount===1?'has':'have'} a Caution status based on the latest sample. Use extra caution at the Caution site${cauCount===1?'':'s'} listed here.`;
-  return `All ${total} monitored site${total===1?' is':'s are'} currently below the dashboard’s Caution and Advisory thresholds. Use normal precautions for natural rivers and streams.`;
-}
+function snapshotSentence(advCount,cauCount,total){return total+' monitored sites · Dated collection history, not a current swimming advisory.';}
 function latestBandLabel(v){
   const T = thresholds();
   if(isFinite(v) && v >= T.stv) return 'Latest high';
@@ -154,7 +147,7 @@ function renderSiteChipList(id, sites, status, emptyText, metric=false){
     const gmText = s.n30>=2 && s.gm30 ? formatNumber(s.gm30) : '—';
     const title = `${escapeHtml(s.waterbody)} • ${formatDate(s.latest_dt)} • ${escapeHtml(s.reason)}`;
     if(metric){
-      return `<span class="site-chip metric ${cls}" title="${title}"><strong>${escapeHtml(s.site_name)}</strong><span>${latestBandLabel(s.latest_value)}: ${formatNumber(s.latest_value)}</span><span>30-day GM: ${gmText}</span></span>`;
+      return `<span class="site-chip metric ${cls}" title="${title}"><strong>${escapeHtml(s.site_name)}</strong><span>${latestBandLabel(s.latest_value)}: ${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span><span>30-day GM: ${gmText}</span></span>`;
     }
     return `<span class="site-chip ${cls}" title="${title}">${escapeHtml(s.site_name)}</span>`;
   }).join('');
@@ -182,7 +175,7 @@ async function main(){
   const csvUrl = `data/ecoli_samples.csv?v=${Date.now()}`;
   let text = '';
   try{
-    text = await (await fetch(csvUrl, {cache:'no-store'})).text();
+    if(window.EBCI_PREVIEW_CSV!==undefined){text=window.EBCI_PREVIEW_CSV;}else{const response=await fetch(csvUrl,{cache:'no-store'});if(!response.ok)throw new Error('Source request failed');text=await response.text();}
   } catch(err){
     const snapshot = document.getElementById('snapshotText');
     if(snapshot) snapshot.textContent = 'Could not load data/ecoli_samples.csv. When testing locally, run the dashboard through a local web server instead of opening index.html directly.';
@@ -213,12 +206,12 @@ async function main(){
   const rows = allRows.filter(r=>r && (r[siteIdKey] || r[siteNameKey]));
   rows.forEach(r=>{
     r.__date = parseSampleDate(r[dateKey]);
-    let v = Number(r[ecoliKey]);
-    if(!isFinite(v)){ v = Number(String(r[ecoliKey]).replace(/[, ]/g,'')); }
+    const cell=r[ecoliKey]; let v = cell===null || cell===undefined || String(cell).trim()==='' ? NaN : Number(cell);
+    if(!Number.isFinite(v) && cell!==null && cell!==undefined && String(cell).trim()!==''){v=Number(String(cell).replace(/[, ]/g,''));}
     const q = String(r[qualKey]||'').trim();
     if(q==='<'){ v = Math.max(1, v/2); }
-    r.__qual = q;
-    r.__value = isFinite(v) ? v : null;
+    r.__reported = v; r.__qual = q;
+    r.__value = Number.isFinite(v) && v>=0 && ['', '<', '>'].includes(q) ? v : null;
     r.__site_name = r[siteNameKey] || r[siteIdKey] || 'Site';
     r.__site_id = r[siteIdKey] || r.__site_name.toLowerCase().replace(/\s+/g,'-');
     r.lat = (r.lat==='' || r.lat==null)? null : Number(r.lat);
@@ -232,7 +225,7 @@ async function main(){
     bySite[r.__site_id].samples.push(r);
   }
   for (const s of Object.values(bySite)){
-    s.samples = s.samples.filter(x=>x.__date instanceof Date && !isNaN(x.__date) && isFinite(x.__value));
+    s.samples = s.samples.filter(x=>x.__date instanceof Date && !isNaN(x.__date) && Number.isFinite(x.__value));
     s.samples.sort((a,b)=> b.__date - a.__date);
   }
 
@@ -255,11 +248,13 @@ async function main(){
       lat: latest.lat,
       lon: latest.lon,
       latest_value: latest.__value,
+      reported_value:latest.__reported, qualifier:latest.__qual,
+      windowStart:cutoff, gmLowerBound:vals30.length>0 && o.samples.some(r=>r.__date>=cutoff && r.__qual==='>'),
       latest_dt: latest.__date,
       gm30,
       n30,
       status: stat.code,
-      display_status: detail.display_status,
+      display_status: stat.code==='Good' ? 'Past result: below comparison bands' : stat.code==='Caution' ? 'Past result: elevated' : 'Past result: above comparison band',
       driver: detail.driver,
       reason: detail.reason,
       color: stat.color,
@@ -268,6 +263,7 @@ async function main(){
     });
   }
 
+  window.EBCI_REVIEW_SUMMARIES=siteSummaries;
   const T = thresholds();
   const latestAdvisorySites = siteSummaries.filter(s=>s.status==='Advisory' && isFinite(s.latest_value) && s.latest_value >= T.stv);
   const gmAdvisorySites = siteSummaries.filter(s=>s.status==='Advisory' && !(isFinite(s.latest_value) && s.latest_value >= T.stv));
@@ -283,63 +279,38 @@ async function main(){
   if(lastUpdated) lastUpdated.textContent = dateString;
   if(kpiDate) kpiDate.textContent = dateString;
   const snapshot = document.getElementById('snapshotText');
-  if(snapshot) snapshot.textContent = snapshotSentence(advCount, cauCount, siteSummaries.length, latestAdvisorySites.length, gmAdvisorySites.length);
+  if(snapshot) snapshot.textContent = snapshotSentence(advCount,cauCount,siteSummaries.length);
+  const asOf=new Date(); const cutoffNow=new Date(asOf.getTime()-30*86400000); const recent=siteSummaries.filter(s=>s.latest_dt>=cutoffNow).length;
+  document.getElementById('dataAge').textContent='Latest recorded collection: '+formatDate(mostRecent)+' · '+recent+' of '+siteSummaries.length+' sites with collections in the past 30 days. The 30-day count describes availability, not a safety rule.';
+  siteSummaries.forEach(s=>{s.ageDays=Math.floor((asOf-s.latest_dt)/86400000);s.color='#778477';});
+  document.getElementById('kpi-adv-label').textContent='Sites with collections in past 30 days';document.getElementById('kpi-adv').textContent=recent;
+  document.getElementById('kpi-cau-label').textContent='Historical collection results';document.getElementById('kpi-cau').textContent=rows.length;
 
   siteSummaries.sort((a,b)=> statusRank(a.status)-statusRank(b.status) || b.latest_value-a.latest_value || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
   latestAdvisorySites.sort((a,b)=> b.latest_value-a.latest_value || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
   gmAdvisorySites.sort((a,b)=> (b.gm30||0)-(a.gm30||0) || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
   cautionSites.sort((a,b)=> b.latest_value-a.latest_value || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
 
-  renderSiteChipList('latestAdvisorySitesList', latestAdvisorySites, 'Advisory', 'No sites have a latest sample at the Advisory level.', true);
+  renderSiteChipList('latestAdvisorySitesList', latestAdvisorySites, 'Advisory', 'No sites have a latest collection at the Advisory level.', true);
   renderSiteChipList('gmAdvisorySitesList', gmAdvisorySites, 'Advisory', 'No sites are Advisory from the 30-day GM alone.', true);
   renderSiteChipList('cautionSitesList', cautionSites, 'Caution', 'No Caution sites in the latest results.', true);
 
-  const siteStatusCards = document.getElementById('siteStatusCards');
+  const siteStatusCards=document.getElementById('siteStatusCards');
   if(siteStatusCards){
-    siteStatusCards.innerHTML = siteSummaries.map(s=>`
-      <div class="site-pill ${siteStatusClass(s)}">
-        <span class="pin" aria-hidden="true"></span>
-        <div class="site-pill-body">
-          <h3>${escapeHtml(s.site_name)} <span class="badge ${siteStatusClass(s)}">${escapeHtml(s.display_status)}</span></h3>
-          <p>${escapeHtml(s.waterbody)} • ${formatDate(s.latest_dt)}</p>
-          <div class="site-metrics">
-            <span><strong>Latest:</strong> ${formatNumber(s.latest_value)}</span>
-            <span><strong>30-day GM:</strong> ${s.n30>=2 && s.gm30 ? formatNumber(s.gm30) : '—'}</span>
-          </div>
-          <p class="status-reason"><strong>Why:</strong> ${escapeHtml(s.reason)}</p>
-        </div>
-      </div>
-    `).join('');
+    const ordered=[...siteSummaries].sort((x,y)=>x.site_name.localeCompare(y.site_name));
+    siteStatusCards.innerHTML=ordered.map(s=>`<details class="site-result-row" data-search="${escapeHtml((s.site_name+' '+s.waterbody).toLowerCase())}"><summary><span class="site-name"><strong>${escapeHtml(s.site_name)}</strong><small>${escapeHtml(s.waterbody)}</small></span><span class="site-date">${formatDate(s.latest_dt)}<small>${s.ageDays} days ago</small></span><span class="site-result">${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span></summary><div class="site-expanded"><p><strong>Past result:</strong> ${escapeHtml(s.display_status.replace('Past result: ',''))}</p><p><strong>30-day summary:</strong> ${s.n30>=2?(s.gmLowerBound?'at least ':'')+formatNumber(s.gm30):'Not enough collections'} · ${s.n30} collections · ${formatDate(s.windowStart)}–${formatDate(s.latest_dt)}</p><details><summary>Calculation details</summary><p>${escapeHtml(s.reason)}</p></details><button type="button" class="history-link" data-site="${escapeHtml(s.site_name)}">View collection history</button></div></details>`).join('');
+    siteStatusCards.addEventListener('click',event=>{const button=event.target.closest('[data-site]');if(!button)return;const selector=document.getElementById('siteFilter');selector.value=button.dataset.site;selector.dispatchEvent(new Event('change'));document.getElementById('history').scrollIntoView({behavior:'smooth',block:'start'});});
   }
 
-  const mapDiv = document.getElementById('map');
-  if(mapDiv && window.L){
-    const map = L.map('map').setView([35.47,-83.3],9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
-    const latlngs=[];
-    siteSummaries.forEach(s=>{
-      if (isFinite(s.lat) && isFinite(s.lon)){
-        latlngs.push([s.lat,s.lon]);
-        const marker = L.circleMarker([s.lat,s.lon], {
-          radius:10,
-          color:'#ffffff',
-          fillColor:s.color,
-          fillOpacity:.95,
-          weight:3,
-          opacity:1
-        }).addTo(map);
-        marker.bindPopup(
-          `<b>${escapeHtml(s.site_name)}</b><br>${escapeHtml(s.waterbody)}` +
-          `<br><b>Status:</b> ${escapeHtml(s.display_status)}` +
-          `<br><b>Why:</b> ${escapeHtml(s.reason)}` +
-          `<br><b>Public guidance:</b> ${escapeHtml(s.guidance)}` +
-          `<br><b>Latest sample:</b> ${formatNumber(s.latest_value)} CFU/100 mL` +
-          `<br><b>30-day GM:</b> ${s.n30>=2 && s.gm30 ? formatNumber(s.gm30) : 'Not calculated (need ≥2 samples)'}` +
-          `<br><span class="note">Sampled: ${s.latest_dt ? s.latest_dt.toLocaleString() : '—'}</span>`
-        );
-      }
-    });
-    if (latlngs.length){ map.fitBounds(L.latLngBounds(latlngs), {padding:[24,24]}); }
+  const mapDiv=document.getElementById('map'),mapNote=document.getElementById('map-note');
+  if(mapDiv){
+    if(!window.L){mapDiv.innerHTML='<div class="map-fallback"><strong>Map could not load.</strong><p>All site results are available in the site list above.</p></div>';if(mapNote)mapNote.textContent='The map library was unavailable.';}
+    else try{
+      const map=L.map('map',{scrollWheelZoom:false}).setView([35.47,-83.3],9),tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});tiles.on('tileerror',()=>{if(mapNote)mapNote.textContent='Background map unavailable. Sampling pins and the site list still show the available locations.';});tiles.addTo(map);
+      const positions=[];siteSummaries.forEach(s=>{if(!Number.isFinite(s.lat)||!Number.isFinite(s.lon)||Math.abs(s.lat)>90||Math.abs(s.lon)>180)return;positions.push([s.lat,s.lon]);L.circleMarker([s.lat,s.lon],{radius:8,color:'#f3f6ed',fillColor:'#436c5c',fillOpacity:1,weight:2}).addTo(map).bindPopup('<strong>'+escapeHtml(s.site_name)+'</strong><br>'+escapeHtml(s.waterbody)+'<br>Collected '+formatDate(s.latest_dt)+'<br>Result: '+escapeHtml(s.qualifier||'')+formatNumber(s.reported_value)+' /100 mL<br><small>Past collection; follow posted advisories.</small>');});
+      if(positions.length)map.fitBounds(L.latLngBounds(positions),{padding:[28,28]});
+      setTimeout(()=>map.invalidateSize(),0);window.addEventListener('resize',()=>map.invalidateSize());
+    }catch(error){mapDiv.innerHTML='<div class="map-fallback"><strong>Map could not load.</strong><p>Use the sampling-site list for results.</p></div>';if(mapNote)mapNote.textContent='The site list remains available.';console.error('Map initialization failed',error);}
   }
 
   const tbody = document.querySelector('#results tbody');
@@ -352,9 +323,9 @@ async function main(){
         `<td><strong>${escapeHtml(s.site_name)}</strong></td>`+
         `<td>${escapeHtml(s.waterbody)}</td>`+
         `<td>${formatDate(s.latest_dt)}</td>`+
-        `<td><span class="result-value">${formatNumber(s.latest_value)}</span><br><span class="note">CFU/100 mL</span></td>`+
-        `<td>${gmStr}<br><span class="note">n=${s.n30} in 30 days</span></td>`+
-        `<td><span class="badge ${siteStatusClass(s)}">${escapeHtml(s.status)}</span></td>`+
+        `<td><span class="result-value">${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span><br><span class="note">E. coli /100 mL</span></td>`+
+        `<td>${gmStr}<br><span class="note">n=${s.n30}; ${formatDate(s.windowStart)}–${formatDate(s.latest_dt)}</span></td>`+
+        `<td><span class="badge ${siteStatusClass(s)}">${escapeHtml(s.display_status)}</span></td>`+
         `<td class="guidance-text">${escapeHtml(s.guidance)}</td>`;
       tbody.appendChild(tr);
     }
@@ -368,13 +339,12 @@ async function main(){
   const gmChartTitle = document.getElementById('gmChartTitle');
   const siteNames = [...new Set(siteSummaries.map(s=>s.site_name))].sort((a,b)=>a.localeCompare(b));
 
-  if(siteSelect && latestChartDiv && gmChartDiv && window.Plotly){
-    const gmChartPanel = gmChartDiv.closest('.trend-chart-panel');
+  if(siteSelect && latestChartDiv && window.Plotly){
+    const gmChartPanel = gmChartDiv?.closest('.trend-chart-panel');
     const latestChartPanel = latestChartDiv.closest('.trend-chart-panel');
 
     siteSelect.innerHTML =
-      '<option value="__ALL_LATEST__">All sites — latest sample results</option>' +
-      '<option value="__ALL_GM__">All sites — 30-day GM by site</option>' +
+      '<option value="__ALL_LATEST__">All sites — latest collection results</option>' +
       '<option disabled>──────────</option>' +
       siteNames.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
 
@@ -382,7 +352,7 @@ async function main(){
       const T = thresholds();
       if(isFinite(v) && v >= T.stv) return {label:'Advisory range', color:palette().advisory};
       if(isFinite(v) && v >= T.legacy_single_sample) return {label:'Caution range', color:palette().caution};
-      return {label:'Good range', color:palette().ok};
+      return {label:'Below comparison band', color:palette().ok};
     }
 
     function chartConfig(){
@@ -412,7 +382,7 @@ async function main(){
         margin:{l:210,r:110,t:58,b:68},
         height,
         paper_bgcolor:'rgba(0,0,0,0)',
-        plot_bgcolor:'#ffffff',
+        plot_bgcolor:'#f3f6ed',
         shapes:shapes || [],
         annotations:annotations || [],
         hoverlabel:{align:'left'},
@@ -428,52 +398,21 @@ async function main(){
         margin:{l:40,r:30,t:60,b:40},
         height:280,
         paper_bgcolor:'rgba(0,0,0,0)',
-        plot_bgcolor:'#ffffff',
+        plot_bgcolor:'#f3f6ed',
         annotations:[{text:message, x:0.5, y:0.5, xref:'paper', yref:'paper', showarrow:false, font:{size:14, color:'#475569'}, align:'center'}]
       };
     }
 
     function renderAllSitesLatestChart(){
-      showSingleChartMode();
-      const T = thresholds();
-      const P = palette();
-      const chartNote = document.getElementById('chartStatusNote');
-      if(chartNote){
-        chartNote.innerHTML = '<strong>How to read this chart:</strong> this default view shows the newest sample at each site. Choose <strong>All sites — 30-day GM by site</strong> from the dropdown to see the 30-day GM chart. A site can still be <strong>Advisory</strong> even when the newest sample looks lower if the 30-day GM remains at or above 126 CFU/100 mL.';
-      }
-      if(latestChartTitle) latestChartTitle.textContent = 'Latest sample results by site';
-      if(gmChartTitle) gmChartTitle.textContent = '30-day GM results';
-
-      const ordered = [...siteSummaries].sort((a,b)=> statusRank(a.status)-statusRank(b.status) || b.latest_value - a.latest_value || a.site_name.localeCompare(b.site_name));
-      const y = ordered.map(s=>s.site_name);
-      const x = ordered.map(s=>s.latest_value);
-      const height = Math.max(520, ordered.length * 36 + 170);
-      latestChartDiv.style.height = `${height}px`;
-      const custom = ordered.map(s=>[s.waterbody, s.display_status, formatDate(s.latest_dt), s.n30>=2 && s.gm30 ? formatNumber(s.gm30) : 'Not calculated', s.reason]);
-      const shapes = [
-        {type:'line', x0:T.legacy_single_sample, x1:T.legacy_single_sample, y0:0, y1:1, xref:'x', yref:'paper', line:{color:P.caution, width:2, dash:'dot'}},
-        {type:'line', x0:T.stv, x1:T.stv, y0:0, y1:1, xref:'x', yref:'paper', line:{color:P.advisory, width:3, dash:'dash'}}
-      ];
-      const annotations = [
-        {x:T.legacy_single_sample, y:1.08, xref:'x', yref:'paper', text:'Caution 235', showarrow:false, font:{size:12, color:'#7a3e00'}, xanchor:'left'},
-        {x:T.stv, y:1.15, xref:'x', yref:'paper', text:'Advisory 410', showarrow:false, font:{size:12, color:'#7f1d1d'}, xanchor:'left'}
-      ];
-      const layout = baseHorizontalBarLayout('Latest E. coli result by site', 'Latest E. coli result (CFU/100 mL)', height, shapes, annotations);
-      layout.xaxis.range = [0, Math.max(...x.filter(v=>isFinite(v)), T.stv, 1) * 1.12];
-      Plotly.newPlot(latestChartDiv, [{
-        type:'bar',
-        orientation:'h',
-        name:'Latest sample',
-        x,
-        y,
-        marker:{color:ordered.map(s=>s.color), line:{color:'rgba(15,23,42,0.18)', width:1}},
-        text:x.map(v=>formatNumber(v)),
-        textposition:'outside',
-        cliponaxis:false,
-        textfont:{size:11},
-        customdata:custom,
-        hovertemplate:'<b>%{y}</b><br>Waterbody: %{customdata[0]}<br>Latest result: %{x} CFU/100 mL<br>Status: %{customdata[1]}<br>Sample date: %{customdata[2]}<br>30-day GM: %{customdata[3]}<br><br><b>Why:</b> %{customdata[4]}<extra></extra>'
-      }], layout, chartConfig());
+      const ordered=[...siteSummaries].sort((x,y)=>x.site_name.localeCompare(y.site_name));
+      const positions=ordered.map((s,i)=>i),labels=ordered.map(s=>escapeHtml(s.site_name)+'<br>'+formatDate(s.latest_dt));
+      latestChartDiv.style.height=Math.max(560,ordered.length*48+100)+'px';
+      if(latestChartTitle)latestChartTitle.textContent='Last collection and 30-day summary by site';
+      const note=document.getElementById('chartStatusNote');if(note)note.textContent='Sites have different collection dates. Both series describe historical results, not today’s conditions.';
+      drawReviewChart(latestChartDiv,[
+        {type:'bar',orientation:'h',name:'Last collected result',x:ordered.map(s=>s.latest_value),y:positions,marker:{color:'#426f5b'},customdata:ordered.map(s=>[formatDate(s.latest_dt),(s.qualifier||'')+formatNumber(s.reported_value),s.site_name]),hovertemplate:'<b>%{customdata[2]}</b><br>Collected %{customdata[0]}<br>Result: %{customdata[1]} /100 mL<extra></extra>'},
+        {type:'bar',orientation:'h',name:'30-day summary',x:ordered.map(s=>s.n30>=2?s.gm30:null),y:positions,marker:{color:'#aa783c'},customdata:ordered.map(s=>[formatDate(s.latest_dt),(s.gmLowerBound?'at least ':'')+formatNumber(s.gm30),s.site_name]),hovertemplate:'<b>%{customdata[2]}</b><br>30 days through %{customdata[0]}<br>Summary: %{customdata[1]} /100 mL<extra></extra>'}
+      ],{barmode:'group',bargap:.32,bargroupgap:.12,xaxis:{title:'E. coli per 100 mL',rangemode:'tozero'},yaxis:{range:[ordered.length-.5,-.5],tickmode:'array',tickvals:positions,ticktext:labels,automargin:true,showgrid:false},showlegend:true,legend:{orientation:'h',x:0,y:-.09},hovermode:'closest'},chartConfig());
     }
 
     function renderAllSitesGmChart(){
@@ -482,7 +421,7 @@ async function main(){
       const P = palette();
       const chartNote = document.getElementById('chartStatusNote');
       if(chartNote){
-        chartNote.innerHTML = '<strong>30-day GM view:</strong> this chart summarizes recent overall water quality by site when there are at least 2 samples in the last 30 days. A GM at or above <strong>126 CFU/100 mL</strong> can keep a site in <strong>Advisory</strong> even if the latest sample has improved.';
+        chartNote.innerHTML = '<strong>Historical 30-day summaries.</strong> Each window ends on that site’s last collection date. A capped lab result can make this summary a lower-bound estimate. These are not current conditions.';
       }
       if(latestChartTitle) latestChartTitle.textContent = '30-day GM by site';
       if(gmChartTitle) gmChartTitle.textContent = '30-day GM results';
@@ -492,7 +431,7 @@ async function main(){
         .sort((a,b)=> statusRank(a.status)-statusRank(b.status) || b.gm30 - a.gm30 || a.site_name.localeCompare(b.site_name));
       if(!ordered.length){
         latestChartDiv.style.height = '280px';
-        Plotly.newPlot(latestChartDiv, [], noDataLayout('30-day GM by site', 'No site currently has enough recent samples to calculate a 30-day GM.'), chartConfig());
+        drawReviewChart(latestChartDiv, [], noDataLayout('30-day GM by site', 'No site has enough collections in its historical window to calculate a 30-day GM.'), chartConfig());
         return;
       }
       const y = ordered.map(s=>s.site_name);
@@ -504,11 +443,11 @@ async function main(){
         {type:'line', x0:T.gm, x1:T.gm, y0:0, y1:1, xref:'x', yref:'paper', line:{color:P.gmAdvisory || '#C2410C', width:3, dash:'dash'}}
       ];
       const annotations = [
-        {x:T.gm, y:1.08, xref:'x', yref:'paper', text:'GM Advisory threshold 126', showarrow:false, font:{size:12, color:'#7c2d12'}, xanchor:'left'}
+        {x:T.gm, y:1.08, xref:'x', yref:'paper', text:'126 GM reference', showarrow:false, font:{size:12, color:'#7c2d12'}, xanchor:'left'}
       ];
-      const layout = baseHorizontalBarLayout('30-day geometric mean by site', '30-day GM (CFU/100 mL)', height, shapes, annotations);
+      const layout = baseHorizontalBarLayout('30-day geometric mean by site', '30-day GM (E. coli /100 mL)', height, shapes, annotations);
       layout.xaxis.range = [0, Math.max(...x.filter(v=>isFinite(v)), T.gm, 1) * 1.18];
-      Plotly.newPlot(latestChartDiv, [{
+      drawReviewChart(latestChartDiv, [{
         type:'bar',
         orientation:'h',
         name:'30-day GM',
@@ -520,7 +459,7 @@ async function main(){
         cliponaxis:false,
         textfont:{size:11},
         customdata:custom,
-        hovertemplate:'<b>%{y}</b><br>Waterbody: %{customdata[0]}<br>30-day GM: %{x:.1f} CFU/100 mL<br>Samples in GM: %{customdata[4]}<br>Latest result: %{customdata[3]} CFU/100 mL<br>Status: %{customdata[1]}<br><br><b>Why:</b> %{customdata[5]}<extra></extra>'
+        hovertemplate:'<b>%{y}</b><br>Waterbody: %{customdata[0]}<br>30-day GM: %{x:.1f} E. coli /100 mL<br>Collections in GM: %{customdata[4]}<br>Latest result: %{customdata[3]} E. coli /100 mL<br>Status: %{customdata[1]}<br><br><b>Why:</b> %{customdata[5]}<extra></extra>'
       }], layout, chartConfig());
     }
 
@@ -534,116 +473,21 @@ async function main(){
     }
 
     function renderSingleSiteCharts(site){
-      showTwoChartMode();
-      const T = thresholds();
-      const P = palette();
-      const chartNote = document.getElementById('chartStatusNote');
-      if(chartNote){
-        chartNote.innerHTML = `<strong>Current status: ${escapeHtml(site.display_status)}.</strong> ${escapeHtml(site.reason)} The first chart shows individual sample results for this site; the second chart shows the site’s 30-day GM over time.`;
-      }
-      if(latestChartTitle) latestChartTitle.textContent = `${site.site_name}: sample results over time`;
-      if(gmChartTitle) gmChartTitle.textContent = `${site.site_name}: 30-day GM over time`;
-
-      const points = site.series.filter(p=>p.__date instanceof Date && isFinite(p.__value));
-      const xs = points.map(p=>p.__date);
-      const ys = points.map(p=>p.__value);
-      const xMin = xs.length ? xs[0] : new Date();
-      const xMax = xs.length ? xs[xs.length-1] : new Date();
-      const latest = points[points.length-1];
-      const markerColors = ys.map(v=>sampleBand(v).color);
-      const markerBands = ys.map(v=>sampleBand(v).label);
-      const latestYmax = Math.max(...ys, T.stv, 1) * 1.15;
-      latestChartDiv.style.height = '500px';
-
-      const latestShapes = [
-        {type:'rect', xref:'paper', x0:0, x1:1, yref:'y', y0:0, y1:T.legacy_single_sample, fillcolor:'rgba(46,125,50,0.07)', line:{width:0}, layer:'below'},
-        {type:'rect', xref:'paper', x0:0, x1:1, yref:'y', y0:T.legacy_single_sample, y1:T.stv, fillcolor:'rgba(180,83,9,0.08)', line:{width:0}, layer:'below'},
-        {type:'rect', xref:'paper', x0:0, x1:1, yref:'y', y0:T.stv, y1:latestYmax, fillcolor:'rgba(185,28,28,0.08)', line:{width:0}, layer:'below'},
-        {type:'line', xref:'paper', x0:0, x1:1, yref:'y', y0:T.legacy_single_sample, y1:T.legacy_single_sample, line:{color:P.caution, width:2, dash:'dot'}},
-        {type:'line', xref:'paper', x0:0, x1:1, yref:'y', y0:T.stv, y1:T.stv, line:{color:P.advisory, width:3, dash:'dash'}}
-      ];
-      const latestAnnotations = [
-        {x:1, y:T.legacy_single_sample, xref:'paper', yref:'y', text:'Caution 235', showarrow:false, xanchor:'right', yanchor:'bottom', font:{size:12, color:'#7a3e00'}},
-        {x:1, y:T.stv, xref:'paper', yref:'y', text:'Advisory 410', showarrow:false, xanchor:'right', yanchor:'bottom', font:{size:12, color:'#7f1d1d'}}
-      ];
-      if(latest){
-        latestAnnotations.push({
-          x:latest.__date,
-          y:latest.__value,
-          text:`Latest: ${formatNumber(latest.__value)}`,
-          showarrow:true,
-          arrowhead:2,
-          ax:35,
-          ay:-35,
-          bgcolor:'#ffffff',
-          bordercolor:'#dbe7ef',
-          borderpad:5,
-          font:{size:12, color:'#10233c'}
-        });
-      }
-      Plotly.newPlot(latestChartDiv, [{
-        type:'scatter',
-        mode:'lines+markers',
-        name:'Individual samples',
-        x:xs,
-        y:ys,
-        line:{color:P.water || '#22577A', width:3},
-        marker:{size:10, color:markerColors, line:{color:'#ffffff', width:2}},
-        customdata:points.map((p,i)=>[markerBands[i], site.waterbody]),
-        hovertemplate:'<b>Sample result</b><br>Date: %{x|%b %d, %Y}<br>Result: %{y} CFU/100 mL<br>Sample band: %{customdata[0]}<br>Waterbody: %{customdata[1]}<extra></extra>'
-      }], {
-        title:{text:`${site.site_name} — individual sample results`, x:0.02, font:{size:18}},
-        xaxis:{title:'Sample date', tickformat:'%b %d, %Y', tickangle:-20, gridcolor:'#e8eef4', range:[xMin, xMax]},
-        yaxis:{title:'E. coli (CFU/100 mL)', range:[0, latestYmax], gridcolor:'#e8eef4', rangemode:'tozero'},
-        margin:{l:75,r:40,t:60,b:80},
-        paper_bgcolor:'rgba(0,0,0,0)',
-        plot_bgcolor:'#ffffff',
-        shapes:latestShapes,
-        annotations:latestAnnotations,
-        hovermode:'closest',
-        hoverlabel:{align:'left'},
-        showlegend:false
-      }, chartConfig());
-
-      const rollingGm = rollingGmSeries(points);
-      const gmValues = rollingGm.filter(v=>v != null && isFinite(v));
-      gmChartDiv.style.height = '430px';
-      if(!gmValues.length){
-        Plotly.newPlot(gmChartDiv, [], noDataLayout(`${site.site_name} — 30-day GM`, 'Not enough recent samples to calculate a 30-day GM over this time period.'), chartConfig());
-        return;
-      }
-      const gmYmax = Math.max(...gmValues, T.gm, 1) * 1.2;
-      const gmShapes = [
-        {type:'rect', xref:'paper', x0:0, x1:1, yref:'y', y0:0, y1:T.gm, fillcolor:'rgba(56,163,165,0.08)', line:{width:0}, layer:'below'},
-        {type:'rect', xref:'paper', x0:0, x1:1, yref:'y', y0:T.gm, y1:gmYmax, fillcolor:'rgba(194,65,12,0.09)', line:{width:0}, layer:'below'},
-        {type:'line', xref:'paper', x0:0, x1:1, yref:'y', y0:T.gm, y1:T.gm, line:{color:P.gmAdvisory || '#C2410C', width:3, dash:'dash'}}
-      ];
-      const gmAnnotations = [
-        {x:1, y:T.gm, xref:'paper', yref:'y', text:'GM Advisory threshold 126', showarrow:false, xanchor:'right', yanchor:'bottom', font:{size:12, color:'#7c2d12'}}
-      ];
-      Plotly.newPlot(gmChartDiv, [{
-        type:'scatter',
-        mode:'lines+markers',
-        name:'30-day GM',
-        x:xs,
-        y:rollingGm,
-        connectgaps:false,
-        line:{color:P.teal || '#38A3A5', width:3},
-        marker:{symbol:'diamond', size:9, color:rollingGm.map(v=>v >= T.gm ? (P.gmAdvisory || '#C2410C') : (P.teal || '#38A3A5')), line:{color:'#ffffff', width:1.5}},
-        hovertemplate:'<b>30-day GM</b><br>Date: %{x|%b %d, %Y}<br>GM: %{y:.1f} CFU/100 mL<extra></extra>'
-      }], {
-        title:{text:`${site.site_name} — 30-day geometric mean`, x:0.02, font:{size:18}},
-        xaxis:{title:'Sample date', tickformat:'%b %d, %Y', tickangle:-20, gridcolor:'#e8eef4', range:[xMin, xMax]},
-        yaxis:{title:'30-day GM (CFU/100 mL)', range:[0, gmYmax], gridcolor:'#e8eef4', rangemode:'tozero'},
-        margin:{l:75,r:40,t:60,b:80},
-        paper_bgcolor:'rgba(0,0,0,0)',
-        plot_bgcolor:'#ffffff',
-        shapes:gmShapes,
-        annotations:gmAnnotations,
-        hovermode:'closest',
-        hoverlabel:{align:'left'},
-        showlegend:false
-      }, chartConfig());
+      const points=site.series.filter(p=>p.__date instanceof Date && Number.isFinite(p.__value));
+      const rolling=rollingGmSeries(points),xs=points.map(p=>p.__date),sampleY=points.map(p=>p.__value);
+      const summaryX=[],summaryY=[],summaryHover=[];
+      points.forEach((p,i)=>{if(i && p.__date-points[i-1].__date>30*86400000){summaryX.push(new Date((+p.__date + +points[i-1].__date)/2));summaryY.push(null);summaryHover.push(['','']);}
+        const cutoff=p.__date.getTime()-30*86400000,window=points.filter(q=>q.__date.getTime()>=cutoff && q.__date<=p.__date),upper=window.some(q=>q.__qual==='>');
+        summaryX.push(p.__date);summaryY.push(rolling[i]);summaryHover.push([window.length,(upper?'at least ':'')+formatNumber(rolling[i])]);});
+      const T=thresholds(),ymax=Math.max(...sampleY,...rolling.filter(v=>v!==null),T.stv,1)*1.18;
+      latestChartDiv.style.height=window.innerWidth<600?'410px':'460px';
+      if(latestChartTitle)latestChartTitle.textContent=site.site_name+' · collection history';
+      const note=document.getElementById('chartStatusNote');if(note)note.innerHTML='<strong>Dots:</strong> individual collections. <strong>Dashed line:</strong> 30-day geometric mean (a summary of recent collections). Each uses its own reference lines. Long gaps are left open. Reporting-limit signs are retained in hover details.';
+      const shapes=[{value:T.gm,label:'30-day summary reference: 126',color:'#92723e'},{value:T.legacy_single_sample,label:'Collection reference: 235',color:'#a28b58'},{value:T.stv,label:'Collection reference: 410',color:'#9b6554'}];
+      drawReviewChart(latestChartDiv,[
+        {type:'scatter',mode:'markers',name:'Collected results',x:xs,y:sampleY,marker:{color:'#426f5b',size:8,symbol:points.map(p=>p.__qual==='>'?'triangle-up':p.__qual==='<'?'triangle-down':'circle')},customdata:points.map(p=>(p.__qual||'')+formatNumber(p.__reported)),hovertemplate:'<b>Collected result</b><br>%{x|%b %d, %Y}<br>Reported result: %{customdata} /100 mL<extra></extra>'},
+        {type:'scatter',mode:'lines',name:'30-day summary',x:summaryX,y:summaryY,connectgaps:false,line:{color:'#aa783c',width:2.5,dash:'dash'},customdata:summaryHover,hovertemplate:'<b>30-day summary</b><br>Through %{x|%b %d, %Y}<br>%{customdata[1]} /100 mL<br>%{customdata[0]} collections<extra></extra>'}
+      ],{xaxis:{title:'Collection date',type:'date',tickformat:'%b %Y'},yaxis:{title:'E. coli per 100 mL',range:[0,ymax]},shapes:shapes.map(s=>({type:'line',xref:'paper',x0:0,x1:1,y0:s.value,y1:s.value,line:{color:s.color,width:1,dash:'dot'}})),annotations:shapes.map((s,i)=>({xref:'paper',x:1,yref:'y',y:s.value,text:s.label,showarrow:false,xanchor:'right',yanchor:'bottom',bgcolor:'#f3f6ed',font:{size:10,color:s.color}})),showlegend:true,legend:{orientation:'h',x:0,y:-.2},hovermode:'closest'},chartConfig());
     }
 
     function renderSiteChart(){
@@ -653,13 +497,14 @@ async function main(){
         return;
       }
       if(val === '__ALL_GM__'){
-        renderAllSitesGmChart();
+        renderAllSitesLatestChart();
         return;
       }
       const site = siteSummaries.find(s=>s.site_name===val);
       if(site) renderSingleSiteCharts(site);
     }
 
+    siteSelect.value='__ALL_LATEST__';
     siteSelect.addEventListener('change', renderSiteChart);
     renderSiteChart();
   }

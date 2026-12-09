@@ -6,56 +6,43 @@
   <title>EBCI Water Quality — E. coli Dashboard</title>
 
   <link rel="stylesheet" href="css/styles.css?v=12"/>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="vendor/leaflet.css"/>
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/papaparse.min.js"></script>
+  <script src="vendor/plotly.min.js"></script>
   <script src="js/config.js?v=12"></script>
-</head>
+<link rel="stylesheet" href="css/redesign.css"></head>
 
 <body>
   <a class="skip-link" href="#mainContent">Skip to dashboard content</a>
 
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="header-logos" aria-label="EBCI program logos">
-        <img src="assets/natural_resources_logo.png?v=2" alt="EBCI Natural Resources logo" class="logo-img"/>
-        <img src="assets/water_logo.png?v=2" alt="EBCI Water Quality logo" class="logo-img"/>
-        <img src="assets/phhs_logo.png?v=2" alt="EBCI Public Health and Human Services logo" class="logo-img"/>
-      </div>
-      <div class="header-title">
-        <p class="eyebrow">Public water quality information</p>
-        <h1>EBCI Water Quality — <i>E. coli</i> in Rivers & Streams</h1>
-        <p class="header-subtitle">Use this page to understand recent recreation conditions at monitored river and stream sites.</p>
-      </div>
-    </div>
-  </header>
+  <aside class="site-sidebar"><div class="partner-logos" aria-label="Monitoring partners"><img src="assets/tribal-seal.png" alt="Eastern Band of Cherokee Indians"><img src="assets/natural-resources-logo.png" alt="Natural Resources"><img src="assets/water-quality-logo.png" alt="Water Quality"><img src="assets/phhs-logo.png" alt="Public Health and Human Services"></div><h2>Eastern Band of Cherokee Indians<br>River &amp; stream monitoring</h2><nav aria-label="Page sections"><a href="#mainContent" aria-current="page">Data snapshot</a><a href="#site-results">Results by site</a><a href="#sampling-map">Collection map</a><a href="#history">Collection history</a><a href="#faqs">FAQs</a></nav></aside>
 
   <main id="mainContent" class="container">
     <section class="hero-card" aria-labelledby="snapshotTitle">
       <div class="hero-copy">
-        <p class="eyebrow dark">Current snapshot</p>
-        <h2 id="snapshotTitle">Can I get in the water today?</h2>
-        <p id="snapshotText" class="hero-text">Loading the latest sample results…</p>
-        <p class="as-of">Most recent sample date: <strong id="lastUpdated">—</strong></p>
+
+        <h2 id="snapshotTitle">Cherokee E. coli Water Quality Data Snapshot</h2>
+        <p id="snapshotText" class="hero-text">Loading the latest collection results…</p>
+        <p class="as-of">Most recent collection date: <strong id="lastUpdated">—</strong></p>
       </div>
-      <div class="snapshot-lists latest-snapshot-lists" aria-label="Current site lists">
+      <div class="data-caution" role="note"><strong>Past collections do not show today’s water conditions.</strong><p>Follow posted advisories.</p><details><summary>Why the date matters</summary><p>Conditions can change between collections, especially after rain. A low past result does not mean the water is safe today.</p><p>Water Quality reported on September 21, 2026 that routine recreational collections had ended for the season, with a return expected in spring. No exact restart date was given. <a href="https://theonefeather.com/2026/09/23/timber-committee-discusses-bear-hunting-air-and-water-quality-monitoring-and-more/">Seasonal monitoring update</a></p><span id="dataAge">Checking collection dates…</span></details></div><section class="more-results visible-result-groups" aria-labelledby="resultGroupsTitle"><h3 id="resultGroupsTitle">Result groups and calculations</h3><div class="snapshot-lists latest-snapshot-lists" aria-label="Historical result groups">
         <div class="snapshot-list-block latest-advisory-block">
-          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Advisory: latest sample is high</strong></div>
-          <p class="mini-note">Avoid swimming or wading at these sites right now because the newest sample is at or above the single-sample Advisory level.</p>
+          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Past collection at or above 410</strong></div>
+          <p class="mini-note">Results listed here describe the collection date. They do not issue or lift an official advisory.</p>
           <div id="latestAdvisorySitesList" class="site-chip-list metric-chip-list loading">Loading…</div>
         </div>
         <div class="snapshot-list-block gm-advisory-block">
-          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Advisory: latest sample is lower, but 30-day GM is still high</strong></div>
-          <p class="mini-note">This is a more positive sign, but the site remains Advisory until recent overall conditions improve.</p>
+          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Past 30-day summary at or above 126</strong></div>
+          <p class="mini-note">This historical summary ends on the last collection date, not today.</p>
           <div id="gmAdvisorySitesList" class="site-chip-list metric-chip-list loading">Loading…</div>
         </div>
         <div class="snapshot-list-block caution-block caution-wide-block">
-          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Caution: latest sample is elevated</strong></div>
-          <p class="mini-note">Consider limiting water contact, especially for children and people at higher risk.</p>
+          <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Past collection between 235 and 410</strong></div>
+          <p class="mini-note">This is the existing dashboard comparison band, not an official advisory.</p>
           <div id="cautionSitesList" class="site-chip-list metric-chip-list loading">Loading…</div>
         </div>
-      </div>
+      </div></section>
     </section>
 
     <section class="kpi" aria-label="Dashboard summary">
@@ -72,121 +59,45 @@
         <div class="value" id="kpi-cau">—</div>
       </div>
       <div class="item" id="kpi-date-box">
-        <div class="label">Latest sample</div>
+        <div class="label">Latest collection</div>
         <div class="value small-value" id="kpi-date">—</div>
       </div>
     </section>
 
-    <section class="card meaning-card" aria-labelledby="meaningTitle">
-      <div class="section-heading-row">
-        <div>
-          <p class="eyebrow dark">Plain-language guide</p>
-          <h2 id="meaningTitle">What do these results mean for me?</h2>
-        </div>
-      </div>
-      <div class="meaning-grid">
-        <div>
-          <h3>What is <i>E. coli</i>?</h3>
-          <p><i>E. coli</i> is used as an indicator of fecal contamination in freshwater. A higher result does not prove that one specific disease-causing germ is present, but it means the chance of harmful germs may be higher.</p>
-        </div>
-        <div>
-          <h3>What should I do?</h3>
-          <p>Check the site status before swimming, wading, tubing, or letting children play in the water. Avoid swallowing river water, wash hands before eating, and keep open cuts covered.</p>
-        </div>
-        <div>
-          <h3>After rain or muddy water</h3>
-          <p>Bacteria can rise after heavy rain, runoff, or high-flow conditions. Even when a recent sample looks good, consider waiting 24–48 hours after heavy rainfall before water contact.</p>
-        </div>
-        <div>
-          <h3>Who should be extra careful?</h3>
-          <p>Young children, older adults, pregnant people, and people with weakened immune systems may be more likely to get sick from contaminated recreational water.</p>
-        </div>
-      </div>
-      <details class="details-box">
-        <summary>Show the technical thresholds used for the status badges</summary>
-        <div class="threshold-grid">
-          <div class="threshold-card good-border">
-            <h4>Good</h4>
-            <p>Latest sample is below <strong>235 CFU/100 mL</strong> and, when calculated, the 30-day geometric mean is below <strong>126 CFU/100 mL</strong>.</p>
-          </div>
-          <div class="threshold-card caution-border">
-            <h4>Caution</h4>
-            <p>Latest sample is <strong>235–409 CFU/100 mL</strong>. This is below the single-sample advisory threshold but elevated enough to use extra caution.</p>
-          </div>
-          <div class="threshold-card advisory-border">
-            <h4>Advisory</h4>
-            <p>Latest sample is <strong>≥410 CFU/100 mL</strong> or the 30-day geometric mean is <strong>≥126 CFU/100 mL</strong> when there are at least two samples in the last 30 days.</p>
-          </div>
-        </div>
-      </details>
-      <details class="details-box gm-details">
-        <summary>What is the 30-day geometric mean (GM), and why does it matter?</summary>
-        <div class="gm-explainer">
-          <p>The 30-day geometric mean is a way to summarize recent overall water quality at a site. It is calculated using the site’s recent samples from the last 30 days when there are at least two samples available.</p>
-          <p>It helps avoid overreacting to one unusually low or high sample, but it also helps keep the public protected when several recent samples have been elevated.</p>
-          <p>This means a site can still show <strong>Advisory</strong> even if the newest sample looks lower. That happens when the latest sample has improved, but the recent 30-day pattern is still high enough to remain above the GM Advisory threshold of <strong>126 CFU/100 mL</strong>.</p>
-        </div>
-      </details>
-      <p class="note source-note">Official resources used for this guidance are listed near the bottom of the page.</p>
-    </section>
 
-    <section class="card status-strip-card" aria-labelledby="siteStatusTitle">
+
+    <section id="site-results" class="card status-strip-card" aria-labelledby="siteStatusTitle">
       <div class="section-heading-row">
         <div>
           <p class="eyebrow dark">Site-by-site summary</p>
-          <h2 id="siteStatusTitle">Latest status by monitored site</h2>
+          <h2 id="siteStatusTitle">Find a sampling site</h2>
         </div>
-        <p class="note">Advisory and Caution sites are shown first.</p>
+        <p class="note">Select a site for details.</p>
       </div>
-      <div id="siteStatusCards" class="site-status-grid" aria-live="polite"></div>
+      <div class="site-list-labels" aria-hidden="true"><span>Site</span><span>Last collection</span><span>Result /100 mL</span></div><div id="siteStatusCards" class="site-status-grid" aria-live="polite"></div>
     </section>
 
-    <section class="map-results-stack" aria-label="Sampling map and latest results">
+    <section id="sampling-map" class="map-results-stack" aria-label="Collection map and latest results">
       <div class="card map-card">
         <div class="section-heading-row">
           <div>
             <p class="eyebrow dark">Map</p>
-            <h2>Sampling Sites</h2>
+            <h2>Collection Sites</h2>
           </div>
           <div class="legend compact" aria-label="Map legend">
-            <span class="badge good">Good</span>
-            <span class="badge caution">Caution</span>
-            <span class="badge advisory">Advisory</span>
+            <span class="badge historical">Past results · see dates</span>
+
+
           </div>
         </div>
         <div id="map" class="map" role="application" aria-label="Map of monitored sampling sites"></div>
-        <p id="map-note" class="note">Map pins show the latest status for each monitored site. Click a pin for the latest sample date and public guidance.</p>
+        <p id="map-note" class="note" role="status">Select a pin for its dated result.</p>
       </div>
 
-      <div class="card results-card latest-card">
-        <div class="section-heading-row">
-          <div>
-            <p class="eyebrow dark">Latest samples</p>
-            <h2>Results Table</h2>
-          </div>
-        </div>
-        <p class="note">Sites with Advisory or Caution status are listed first. “GM” means geometric mean, a 30-day measure used to understand recent overall water quality. More detail is available in the plain-language guide above.</p>
-        <div class="table-wrap">
-          <table id="results" class="table">
-            <thead>
-              <tr>
-                <th>Site</th>
-                <th>Waterbody</th>
-                <th>Latest Sample</th>
-                <th><i>E. coli</i></th>
-                <th>30-day GM</th>
-                <th>Status</th>
-                <th>Public guidance</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="note">Results are culture-based measurements reported as CFU/100 mL or MPN/100 mL depending on the lab method. Values with “&lt;” are handled as half the detection limit for calculations.</p>
-      </div>
+
     </section>
 
-    <section class="card" style="margin-top:16px">
+    <section id="history" class="card" style="margin-top:16px">
       <div class="section-heading-row">
         <div>
           <p class="eyebrow dark">Trends</p>
@@ -197,23 +108,20 @@
           <select id="siteFilter"></select>
         </div>
       </div>
-      <div id="chartStatusNote" class="explain-callout chart-callout">
-        <strong>How to read this section:</strong> the default view shows latest sample results for all sites. Use the dropdown to switch to the 30-day GM by site view or to select a specific site trend.
-      </div>
+      <details class="chart-help"><summary>How to read the chart</summary><div id="chartStatusNote" class="explain-callout chart-callout">
+        <strong>How to read this section:</strong> the default view shows latest collection results for all sites. Use the dropdown to switch to the 30-day GM by site view or to select a specific site trend.
+      </div></details>
       <div class="trend-chart-stack">
         <div class="trend-chart-panel">
-          <h3 id="latestChartTitle">Latest sample results</h3>
+          <h3 id="latestChartTitle">Latest collection results</h3>
           <div id="latestSampleChart" class="chart-box"></div>
         </div>
-        <div class="trend-chart-panel">
-          <h3 id="gmChartTitle">30-day GM results</h3>
-          <div id="gmTrendChart" class="chart-box gm-chart-box"></div>
-        </div>
+
       </div>
-      <p class="note">The default all-sites view shows the newest sample at each site. The dropdown also includes an all-sites 30-day GM view, which helps explain sites that remain Advisory because recent overall conditions are still elevated. Conditions can change quickly after rainfall or runoff.</p>
+
     </section>
 
-    <section class="card guidance-card" style="margin-top:16px" aria-labelledby="healthGuidanceTitle">
+    <section class="card water-contact visible-precautions" id="health-guidance"><h2>Water contact: simple precautions</h2>
       <div class="section-heading-row">
         <div>
           <p class="eyebrow dark">Health guidance</p>
@@ -221,209 +129,45 @@
         </div>
       </div>
       <div class="guidance-grid">
-        <div class="guidance-item"><strong>Check status first.</strong><br/>Use this dashboard and any posted signs before getting in the water.</div>
+        <div class="guidance-item"><strong>Check status first.</strong><br/>Follow posted advisories and current guidance from Water Quality. These historical collections cannot establish today’s conditions.</div>
         <div class="guidance-item"><strong>Do not swallow river water.</strong><br/>Many recreational water illnesses happen when contaminated water is swallowed.</div>
-        <div class="guidance-item"><strong>Wait after heavy rain.</strong><br/>Runoff can carry bacteria into streams. Waiting 24–48 hours is a practical precaution.</div>
+        <div class="guidance-item"><strong>Wait after heavy rain.</strong><br/>Runoff can carry bacteria into streams. Check current advisories after rain; no fixed waiting period guarantees safe water.</div>
         <div class="guidance-item"><strong>Wash hands.</strong><br/>Wash or sanitize hands before eating, especially after wading, fishing, or helping children.</div>
         <div class="guidance-item"><strong>Protect cuts and scrapes.</strong><br/>Cover open wounds and avoid water contact if a wound cannot be covered well.</div>
         <div class="guidance-item"><strong>Stay home if sick.</strong><br/>Do not swim or play in water if you have diarrhea.</div>
       </div>
     </section>
 
-    <section class="card faq-card" style="margin-top:16px" aria-labelledby="faqTitle">
-      <div class="section-heading-row">
-        <div>
-          <p class="eyebrow dark">FAQs</p>
-          <h2 id="faqTitle">Fishing, boating, wading, and trout</h2>
-        </div>
-      </div>
-      <div class="faq-grid">
-        <details class="details-box faq-item">
-          <summary>Can I fish during an Advisory?</summary>
+    <section id="ceremonial-use" class="card ceremonial-guidance" aria-labelledby="ceremonialTitle"><div class="ceremonial-copy"><h2 id="ceremonialTitle">Ceremonial water activities</h2><p>EBCI Water Quality Standards specifically recognize ceremonial use of Cherokee waters. This page can help you review past water-quality results near a location you use. Each result describes the water only where and when it was collected.</p><p><a href="https://www.epa.gov/sites/default/files/2019-04/documents/ebci_wqs_0001_081518.pdf">EBCI Water Quality Standards: ceremonial use</a></p></div><figure class="ceremonial-image"><img src="assets/community-waterfall.png" alt="Water cascading over rocks surrounded by green woodland" width="1920" height="1080" loading="lazy"></figure></section><section id="faqs" class="card faq-card"><h2>FAQs</h2><details class="faq-topic"><summary><span>Water activities</span></summary><details class="details-box faq-item">
+          <summary><span>Can I fish during an Advisory?</span></summary>
           <p>Fishing from the bank is usually lower risk than swimming because you are not intentionally putting your whole body in the water. Avoid getting river water in your mouth, wash hands before eating, and use extra caution if you have cuts or scrapes.</p>
         </details>
-        <details class="details-box faq-item">
-          <summary>What about fishing with waders?</summary>
-          <p>Waders reduce skin contact, but they do not remove all risk. Avoid wading at Advisory sites when possible, especially if water may enter the waders, if you have open wounds, or if children are involved. Wash hands and clean gear afterward.</p>
+<details class="details-box faq-item">
+          <summary><span>What about fishing with waders?</span></summary>
+          <p>Waders reduce skin contact, but they do not remove all risk. Avoid wading where an official advisory is posted, especially if water may enter the waders, if you have open wounds, or if children are involved. Wash hands and clean gear afterward.</p>
         </details>
-        <details class="details-box faq-item">
-          <summary>Is boating, kayaking, or canoeing safe?</summary>
+<details class="details-box faq-item">
+          <summary><span>Is boating, kayaking, or canoeing safe?</span></summary>
           <p>Boating is generally less direct contact than swimming, but splashes and accidental falls can still expose people to water. During Advisory conditions, avoid swallowing water, keep hands clean before eating, and consider postponing activities where falling in is likely.</p>
         </details>
-        <details class="details-box faq-item">
-          <summary>Do trout carry <i>E. coli</i>?</summary>
+<details class="details-box faq-item">
+          <summary><span>Do trout carry <i>E. coli</i>?</span></summary>
           <p><i>E. coli</i> is mainly used here as a sign of fecal contamination in the water, not as a test of whether trout themselves are infected. Fish can still be exposed to contaminated water on their skin, gills, or during cleaning, so handle fish carefully and wash hands and surfaces.</p>
         </details>
-        <details class="details-box faq-item">
-          <summary>Can I eat fish caught near an Advisory site?</summary>
-          <p>Do not use river water to rinse fish, hands, or utensils. Keep raw fish separate from ready-to-eat foods and cook fish thoroughly. General food safety guidance recommends cooking fish to <strong>145°F</strong> or until the flesh is opaque and separates easily with a fork.</p>
+<details class="details-box faq-item">
+          <summary><span>Can I eat fish caught near an Advisory site?</span></summary>
+          <p>Do not use river water to rinse fish, hands, or utensils. Keep raw fish separate from ready-to-eat foods and cook fish thoroughly. These water results do not establish whether fish are safe to eat. Check <a href="https://epi.dph.ncdhhs.gov/oee/fish/advisories.html">North Carolina fish consumption advisories</a> as well as local notices. General food safety guidance recommends cooking fish to <strong>145°F</strong> or until the flesh is opaque and separates easily with a fork.</p>
         </details>
-        <details class="details-box faq-item">
-          <summary>Should I clean my gear afterward?</summary>
+<details class="details-box faq-item">
+          <summary><span>Should I clean my gear afterward?</span></summary>
           <p>Yes. Rinse and dry waders, boots, boats, paddles, and fishing gear after use. Wash hands with soap and clean water before eating or touching your face, especially after contact with river water, mud, fish, or gear.</p>
-        </details>
-      </div>
-    </section>
+        </details><details><summary><span>What should I know after heavy rain?</span></summary><p>Runoff can wash human and animal waste into rivers and creeks. Check posted advisories and avoid water that looks unusually cloudy, smells bad, or has nearby drainage flowing into it. There is no fixed waiting time on this page that guarantees safe conditions. <a href="https://www.cdc.gov/healthy-swimming/safety/how-to-safely-visit-oceans-lakes-and-rivers.html">CDC guidance</a></p></details><details><summary><span>What about children and people with health conditions?</span></summary><p>Help children avoid swallowing water and wash hands before eating. Keep anyone with diarrhea out of the water. People whose immune systems are weakened by an illness or medicine should ask their healthcare provider about swimming in natural waters. <a href="https://www.cdc.gov/healthy-swimming/safety/how-to-safely-visit-oceans-lakes-and-rivers.html">CDC guidance</a></p></details><details><summary><span>Can my dog go in the water?</span></summary><p>This E. coli result does not test for harmful algae. Keep pets away from water with scum, mats, unusual color, or a bad smell, and do not let them drink it. <a href="https://www.cdc.gov/harmful-algal-blooms/prevention/preventing-pet-and-livestock-illnesses.html">CDC advice for pets</a></p></details></details><details><summary><span>Dates and coverage</span></summary><details><summary><span>Do these results tell me whether I can enter the water today?</span></summary><p>No. Each result describes one collection at one place and time. Follow posted advisories. The latest collection date is not the page update date. A new page build does not make old collections current.</p></details><details><summary><span>What does the 30-day summary cover?</span></summary><p>It covers the 30 days ending on that site’s last collection date. When the last collection is old, the summary is historical too. The number of collections is shown; some sites have fewer collections or long gaps.</p></details></details><details><summary><span>Understanding the numbers</span></summary><details><summary><span>Are result categories official advisories?</span></summary><p>No. They describe the existing dashboard’s numeric comparison bands. They do not issue, continue or lift an official advisory. “Below the comparison bands” is not a statement that water is safe.</p></details><details><summary><span>What does an E. coli result tell us?</span></summary><p>E. coli is used as a sign that waste from people or animals may be in the water. It helps assess the chance of exposure to other germs. This test does not identify every germ or tell us where contamination came from. <a href="https://www.epa.gov/wqc/recreational-water-quality-criteria-and-methods">EPA information about these tests</a></p></details><details><summary><span>Does clear water or a low result mean there is no risk?</span></summary><p>No. Clear water can still contain germs, and one collection cannot describe every place or time. These results also do not measure currents, water depth, chemicals, or all other hazards. Follow posted advisories. <a href="https://www.cdc.gov/healthy-swimming/safety/how-to-safely-visit-oceans-lakes-and-rivers.html">CDC water-safety guidance</a></p></details><details><summary><span>Which thresholds are used?</span></summary><p>The existing dashboard uses 235 and 410 for individual results and 126 for the geometric mean (a summary that limits the influence of very large values). These calculations are retained for review. EBCI’s EPA-posted standards describe a geometric mean of 126 and no more than 10% of collections in any month exceeding 410. The website’s rolling 30-day display is not a full regulatory assessment. The 235 value is also an EPA Beach Action Value; its use in this dashboard’s advisory policy needs Water Quality confirmation.</p><a href="https://www.epa.gov/sites/default/files/2019-04/documents/ebci_wqs_0001_081518.pdf">EBCI Water Quality Standards</a> · <a href="https://www.epa.gov/sites/default/files/2015-10/documents/rwqc2012.pdf">EPA recreational water criteria</a></details><details><summary><span>How is the 30-day summary calculated?</span></summary><p>The geometric mean combines results from one location into a summary that reduces the influence of very large values. The existing calculation uses the 30 days ending on that location's last collection date. It multiplies the positive values together and takes the root for the number of values used; the software uses logarithms to do the same calculation.</p><p>This page shows a 30-day summary only when at least two usable collections are available. Two collections are the website's minimum, not a guarantee that the summary fully represents the month. Fewer collections and long gaps make comparisons less reliable. Laboratory reporting limits are handled as explained below.</p></details><details><summary><span>What do less-than and greater-than signs mean?</span></summary><p>They are laboratory reporting limits, not exact measured values. The signs stay with the original results. For historical summaries, the previous calculation uses a lower-limit substitution and caps greater-than results at their reported limit. The effect of those choices is documented in the private review; these summaries should not be read as exact measurements.</p></details><details><summary><span>What are the units?</span></summary><p>The supplied column is labeled CFU per 100 mL, but all records list Colilert-24, commonly reported as MPN per 100 mL. The original lab reports are needed to confirm the correct unit label. Numeric values have not been converted.</p></details></details><details><summary><span>Helpful resources</span></summary><ul class="faq-resources"><li><a href="https://www.cdc.gov/healthy-swimming/safety/how-to-safely-visit-oceans-lakes-and-rivers.html">CDC: Visiting lakes, rivers, and other natural waters</a><span>Practical steps for reducing exposure to germs.</span></li><li><a href="https://www.cdc.gov/harmful-algal-blooms/prevention/preventing-pet-and-livestock-illnesses.html">CDC: Protecting pets from harmful algae</a><span>What to avoid and when to contact a veterinarian.</span></li><li><a href="https://epi.dph.ncdhhs.gov/oee/fish/advisories.html">NC DHHS: Fish consumption advisories</a><span>Guidance about eating fish; separate from these water test results.</span></li><li><a href="https://www.deq.nc.gov/about/divisions/marine-fisheries/shellfish-sanitation-and-recreational-water-quality/recreational-water-quality">NC DEQ: Coastal swimming advisories</a><span>For ocean beaches and coastal waters. This is not an advisory map for Cherokee rivers and creeks.</span></li><li><a href="https://www.epa.gov/wqc/recreational-water-quality-criteria-and-methods">U.S. EPA: Recreational water quality criteria</a><span>Background on bacteria indicators and water quality guidance.</span></li><li><a href="https://library.municode.com/tribes_and_tribal_nations/eastern_band_of_cherokee_indians/codes/code_of_ordinances?nodeId=THCHCO_CH113EWAQUCOTRWA">Cherokee Code: Chapter 113E, Water Quality</a><span>Local water-quality code; see also the EBCI standards linked above.</span></li><li><a href="https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures">FoodSafety.gov: Safe cooking temperatures</a><span>Food handling and cooking guidance, including fish.</span></li></ul></details></section>
 
-    <section class="card about-card" style="margin-top:16px" aria-labelledby="aboutTitle">
-      <h2 id="aboutTitle">About the Data & Official Resources</h2>
-      <p><strong>What this dashboard shows:</strong> Recent <i>E. coli</i> measurements from EBCI rivers and streams to support safe recreation and public transparency. Samples are snapshots in time; they do not guarantee conditions at every location or time of day.</p>
-      <p><strong>How status is calculated:</strong> EBCI uses EPA’s 2012 Recreational Water Quality Criteria framework for freshwater <i>E. coli</i>. The dashboard applies the single-sample Statistical Threshold Value of <strong>410 CFU/100 mL</strong> and the 30-day geometric mean value of <strong>126 CFU/100 mL</strong> when there are at least two samples in the last 30 days.</p>
-      <p><strong>Monitoring frequency:</strong> Sites are sampled regularly during the primary recreation season, as staffing, safety, weather, and river conditions allow. Additional sampling may occur when conditions warrant.</p>
-      <ul class="resource-list">
-        <li>EPA Recreational Water Quality Criteria and Methods: https://www.epa.gov/wqc/recreational-water-quality-criteria-and-methods</li>
-        <li>EPA 2012 Recreational Water Quality Criteria: https://www.epa.gov/sites/default/files/2015-10/documents/rwqc2012.pdf</li>
-        <li>EPA <i>E. coli</i> parameter factsheet: https://www.epa.gov/system/files/documents/2021-07/parameter-factsheet_e.-coli.pdf</li>
-        <li>CDC Healthy Swimming prevention guidance: https://www.cdc.gov/healthy-swimming/prevention/index.html</li>
-        <li>CDC diarrheal illness prevention for swimming: https://www.cdc.gov/healthy-swimming/prevention/preventing-diarrheal-illnesses.html</li>
-        <li>FoodSafety.gov safe minimum internal temperatures: https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures</li>
-        <li>Cherokee Code Chapter 113E Water Quality: https://library.municode.com/tribes_and_tribal_nations/eastern_band_of_cherokee_indians/codes/code_of_ordinances?nodeId=THCHCO_CH113EWAQUCOTRWA</li>
-      </ul>
-    </section>
-
-
-    <section class="card technical-card" style="margin-top:16px" aria-labelledby="technicalTitle">
-      <details class="technical-details">
-        <summary>
-          <span class="summary-title" id="technicalTitle">Technical details: standards, calculations, monitoring, and data notes</span>
-          <span class="summary-helper">Click to expand the detailed methods and official criteria used for this dashboard.</span>
-        </summary>
-
-        <div class="technical-content">
-          <div class="technical-intro">
-            <p>This section provides the more technical explanation for how the dashboard status categories are assigned. It is intended for staff, partners, and community members who want the full criteria and data notes behind the plain-language status badges.</p>
-          </div>
-
-          <div class="technical-grid">
-            <div class="tech-subsection">
-              <h3>Regulatory and criteria basis</h3>
-              <p>Status uses EPA’s 2012 Recreational Water Quality Criteria framework for freshwater <i>E. coli</i>, including the <strong>30-day geometric mean (GM) value of 126 CFU/100 mL</strong> and the <strong>single-sample Statistical Threshold Value (STV) of 410 CFU/100 mL</strong>.</p>
-              <p>The Eastern Band of Cherokee Indians’ Water Quality Standards, adopted under <strong>Cherokee Code Chapter 113E</strong>, designate <strong>Recreation</strong> and <strong>Ceremonial Use</strong> for many surface waters. For freshwater bacteria criteria, the standards include:</p>
-              <ul>
-                <li><strong>Geometric mean:</strong> <i>E. coli</i> over a 30-day period should be ≤ <strong>126 CFU/100 mL</strong>.</li>
-                <li><strong>Statistical Threshold Value:</strong> no more than <strong>10%</strong> of samples in the same 30-day period should exceed <strong>410 CFU/100 mL</strong>.</li>
-              </ul>
-              <p>These values align with EPA’s 2012 Recreational Water Quality Criteria.</p>
-            </div>
-
-            <div class="tech-subsection">
-              <h3>Dashboard status calculation</h3>
-              <p>The dashboard uses the <strong>latest sample</strong> and, when available, the <strong>30-day GM</strong> for each site.</p>
-              <ul>
-                <li><strong>Good:</strong> latest sample is below the Caution band and the 30-day GM, when calculated, is below <strong>126 CFU/100 mL</strong>.</li>
-                <li><strong>Caution:</strong> latest sample is <strong>235–409 CFU/100 mL</strong> while the site does not meet Advisory criteria. This is a public-facing caution band used to flag elevated results that are approaching the STV.</li>
-                <li><strong>Advisory:</strong> latest sample is ≥ <strong>410 CFU/100 mL</strong> or the 30-day GM is ≥ <strong>126 CFU/100 mL</strong> when there are enough recent samples to calculate it.</li>
-              </ul>
-              <p>The GM rule is applied only when there are <strong>at least two samples in the last 30 days</strong>. EPA notes that about <strong>five samples in 30 days</strong> is ideal where feasible, so GM results based on fewer samples should be interpreted with that limitation in mind.</p>
-            </div>
-
-            <div class="tech-subsection">
-              <h3>Why GM and STV are both shown</h3>
-              <p>The <strong>STV</strong> helps identify high single-sample results that may represent a current or recent spike in bacteria. The <strong>30-day GM</strong> reflects recent overall water quality and helps avoid making decisions based only on one unusually high or low sample.</p>
-              <p>This is why a site may remain <strong>Advisory</strong> even when the latest sample appears lower: recent results may still keep the 30-day GM above the Advisory threshold. In that situation, the newest sample may be a positive sign, but the site remains in Advisory until the recent overall pattern improves.</p>
-            </div>
-
-            <div class="tech-subsection">
-              <h3>What the measurements mean</h3>
-              <p>This dashboard displays culture-based <i>E. coli</i> measurements from EBCI rivers and streams to support safe recreation and public transparency. Results are shown as <strong>CFU/100 mL</strong> or, depending on the laboratory method, <strong>MPN/100 mL</strong> for methods such as Quanti-Tray/Colilert.</p>
-              <p><i>E. coli</i> is used as an indicator of fecal contamination. Most strains of <i>E. coli</i> are not harmful, but elevated results can indicate a higher probability that other disease-causing organisms may be present.</p>
-            </div>
-
-            <div class="tech-subsection">
-              <h3>Data handling notes</h3>
-              <ul>
-                <li>Single samples are snapshots in time; conditions can change quickly with rainfall, runoff, sunlight, temperature, and streamflow.</li>
-                <li>Values reported with “&lt;” are treated as half the detection limit for GM calculations.</li>
-                <li>Values reported with “&gt;” are displayed as reported and should be interpreted as exceeding the stated value.</li>
-                <li>The 30-day GM is calculated separately for each site using recent positive numeric values from that site.</li>
-                <li>Sites without enough recent samples may not have a GM-based status applied.</li>
-              </ul>
-            </div>
-
-            <div class="tech-subsection">
-              <h3>Monitoring frequency and limitations</h3>
-              <p>Sites are sampled regularly during the primary recreation season, approximately <strong>April–September</strong>, as staffing, safety, weather, and river conditions allow. Additional sampling may occur after rainfall/runoff or when conditions warrant.</p>
-              <p>Sampling results apply to the site and time collected. They do not guarantee conditions at every nearby swimming, fishing, boating, or ceremonial-use location. When water is muddy, high, or fast-moving, or after heavy rain, water-contact risk may be higher even before new sample results are available.</p>
-            </div>
-          </div>
-
-          <div class="technical-resources">
-            <h3>Official resources</h3>
-            <ul class="resource-list">
-              <li>Cherokee Code Chapter 113E – Water Quality: https://library.municode.com/tribes_and_tribal_nations/eastern_band_of_cherokee_indians/codes/code_of_ordinances?nodeId=THCHCO_CH113EWAQUCOTRWA</li>
-              <li>EPA Recreational Water Quality Criteria and Methods: https://www.epa.gov/wqc/recreational-water-quality-criteria-and-methods</li>
-              <li>EPA 2012 Recreational Water Quality Criteria: https://www.epa.gov/sites/default/files/2015-10/documents/rwqc2012.pdf</li>
-              <li>EPA <i>E. coli</i> parameter factsheet: https://www.epa.gov/system/files/documents/2021-07/parameter-factsheet_e.-coli.pdf</li>
-              <li>CDC Healthy Swimming prevention guidance: https://www.cdc.gov/healthy-swimming/prevention/index.html</li>
-              <li>CDC diarrheal illness prevention for swimming: https://www.cdc.gov/healthy-swimming/prevention/preventing-diarrheal-illnesses.html</li>
-              <li>FoodSafety.gov safe minimum internal temperatures: https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures</li>
-            </ul>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <section class="card" id="gameCard" style="margin-top:16px">
-      <details>
-        <summary class="game-summary">Optional: River Ranger — <i>E. coli</i> Invaders game</summary>
-        <div class="game-grid single-game">
-          <div class="play">
-            <canvas id="ecoliGame" width="780" height="520"></canvas>
-            <div id="gameStart" class="game-overlay">
-              <div class="panel">
-                <h3>Ready?</h3>
-                <div class="small">Click to play. Use &larr;/&rarr; to move and hold Space to fire. Clear levels quickly for time bonuses.</div>
-                <div id="gameStartBtn" class="playbtn">▶</div>
-              </div>
-            </div>
-            <div id="gameOverlay" class="game-overlay hidden">
-              <div class="panel">
-                <h3 id="gameOverlayTitle">Game Over</h3>
-                <div>Score</div>
-                <div id="gameFinalScore" class="big">0</div>
-                <div id="gameVictoryMsg" class="small" style="display:none"><b>Way to go — you saved the town from the E. coli outbreak!</b></div>
-                <div class="celebrate" id="gameCelebrate">
-                  <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="60" cy="46" r="16" fill="#80ED99" stroke="#22577A" stroke-width="3"/>
-                    <rect x="48" y="62" width="24" height="28" rx="6" fill="#57CC99" stroke="#22577A" stroke-width="3"/>
-                  </svg>
-                  <div class="small">Victory dance!</div>
-                </div>
-                <div class="small" style="margin:6px 0 10px">Play again or close the game section when finished.</div>
-                <div class="row">
-                  <button id="gameRestart" class="btn secondary">Play again</button>
-                </div>
-              </div>
-            </div>
-            <div id="gameToast" class="toast"></div>
-            <div class="hud" style="margin-top:6px">
-              <div><b>Score:</b> <span id="gameScore" class="kv">0</span></div>
-              <div><b>Lives:</b> <span id="gameLives" class="kv">3</span></div>
-              <div><b>Level:</b> <span id="gameLevel" class="kv">1 / 5</span></div>
-            </div>
-          </div>
-          <p class="note game-note"><b>About the game:</b> A just-for-fun mini-game that reinforces the idea of preventing contamination and protecting rivers.</p>
-        </div>
-      </details>
-    </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div>
-        <h3>Contact — EBCI Water Quality Team</h3>
-        <address>
-          <strong>Rainee Tetreault</strong><br>
-          Email: <a href="mailto:raintetr@ebci-nsn.gov">raintetr@ebci-nsn.gov</a> &nbsp;•&nbsp; Phone: <a href="tel:+18283596771">828-359-6771</a><br><br>
-          <strong>Derek Tahquette</strong><br>
-          Email: <a href="mailto:johntahq@ebci-nsn.gov">johntahq@ebci-nsn.gov</a> &nbsp;•&nbsp; Phone: <a href="tel:+18283596141">828-359-6141</a>
-        </address>
-      </div>
-      <p class="note footer-note">This dashboard is for public information and recreation planning. Follow posted advisories and local instructions at access points.</p>
-    </div>
-  </footer>
+  <footer class="site-footer"><p class="footer-partners">Eastern Band of Cherokee Indians · Natural Resources · Water Quality · Public Health &amp; Human Services</p><h2>Contact the EBCI Water Quality team</h2><div class="footer-contacts"><address><strong>Rainee Tetreault</strong><a href="mailto:raintetr@ebci-nsn.gov">raintetr@ebci-nsn.gov</a><a href="tel:+18283596771">828-359-6771</a></address><address><strong>Derek Tahquette</strong><a href="mailto:johntahq@ebci-nsn.gov">johntahq@ebci-nsn.gov</a><a href="tel:+18283596141">828-359-6141</a></address></div></footer>
 
-  <script src="js/game.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
-</body>
+
+  <script>window.EBCI_PREVIEW_CSV="site_id,site_name,waterbody,lat,lon,sample_datetime_local,ecoli_cfu_100ml,qualifier,method,temp_c,notes\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/10/2025 0:00,11,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/10/2025 0:00,290.9,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/10/2025 0:00,31.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/10/2025 0:00,146.7,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/10/2025 0:00,42.6,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/10/2025 0:00,143.9,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/10/2025 0:00,122.3,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/16/2025 0:00,21.3,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/16/2025 0:00,178.5,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/16/2025 0:00,61.3,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/16/2025 0:00,88.2,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/16/2025 0:00,28.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/16/2025 0:00,25.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/16/2025 0:00,248.1,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,6/18/2025 0:00,88.4,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,6/18/2025 0:00,6.3,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,6/18/2025 0:00,1,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,6/18/2025 0:00,72.7,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/23/2025 0:00,16.1,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/23/2025 0:00,1986.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/23/2025 0:00,38.4,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/23/2025 0:00,275.5,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/23/2025 0:00,59.1,,Colilert-24,,\r\nKOA,KOA Campground,Raven Fork,35.5292,-83.2833,6/23/2025 0:00,14.4,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/23/2025 0:00,90.6,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/23/2025 0:00,125,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/23/2025 0:00,35,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/23/2025 0:00,2419.6,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/30/2025 0:00,21.1,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/30/2025 0:00,1986.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/30/2025 0:00,45.7,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/30/2025 0:00,172.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/30/2025 0:00,365.4,,Colilert-24,,\r\nKOA,KOA Campground,Raven Fork,35.5292,-83.2833,6/30/2025 0:00,7.5,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/30/2025 0:00,54.2,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/30/2025 0:00,44.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/30/2025 0:00,104.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/30/2025 0:00,206.4,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,7/1/2025 0:00,53.7,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,7/1/2025 0:00,57.3,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,7/1/2025 0:00,79.75,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,7/1/2025 0:00,30.1,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,7/1/2025 0:00,37.3,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/7/2025 0:00,9.7,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/7/2025 0:00,93.2,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/7/2025 0:00,16.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/7/2025 0:00,50.4,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/7/2025 0:00,36.8,,Colilert-24,,\r\nKOA,KOA Campground,Raven Fork,35.5292,-83.2833,7/7/2025 0:00,4.1,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/7/2025 0:00,21.8,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/7/2025 0:00,32.3,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/7/2025 0:00,21.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/7/2025 0:00,61.8,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/14/2025 0:00,13.4,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/14/2025 0:00,186,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/14/2025 0:00,70.3,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/14/2025 0:00,117.8,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/14/2025 0:00,307.6,,Colilert-24,,\r\nKOA,KOA Campground,Raven Fork,35.5292,-83.2833,7/14/2025 0:00,12,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/14/2025 0:00,48,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/14/2025 0:00,38.4,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/14/2025 0:00,32.3,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/14/2025 0:00,86.7,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/28/2025 0:00,235.9,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/28/2025 0:00,235.9,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/28/2025 0:00,39.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/28/2025 0:00,122.3,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/28/2025 0:00,29.1,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/28/2025 0:00,16,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/28/2025 0:00,64.5,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/28/2025 0:00,33.1,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/28/2025 0:00,78.15,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,7/30/2025 0:00,290.9,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,7/30/2025 0:00,5.2,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,7/30/2025 0:00,37.2,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,7/30/2025 0:00,1.5,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,7/30/2025 0:00,22.3,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/4/2025 0:00,34.5,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/4/2025 0:00,259.5,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/4/2025 0:00,90.9,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/4/2025 0:00,238.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/4/2025 0:00,154.1,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/4/2025 0:00,33.6,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/4/2025 0:00,36.9,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/4/2025 0:00,52,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/4/2025 0:00,108.6,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/11/2025 0:00,18.3,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/11/2025 0:00,93.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/11/2025 0:00,40.4,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/11/2025 0:00,116.9,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/11/2025 0:00,56.2,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/11/2025 0:00,30.5,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/11/2025 0:00,24.6,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/11/2025 0:00,37.3,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/11/2025 0:00,123.4,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,8/14/2025 0:00,104.3,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,8/14/2025 0:00,4.1,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,8/14/2025 0:00,110,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,8/14/2025 0:00,1.5,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,8/14/2025 0:00,150,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,8/25/2025 0:00,39.7,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,8/25/2025 0:00,8.5,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/25/2025 0:00,13.1,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,8/25/2025 0:00,17.1,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,8/25/2025 0:00,4.1,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/25/2025 0:00,26.9,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/25/2025 0:00,26.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/25/2025 0:00,60.2,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,8/25/2025 0:00,30.5,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/25/2025 0:00,39.9,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/25/2025 0:00,28.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/25/2025 0:00,38.3,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,8/25/2025 0:00,328.2,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/25/2025 0:00,117.8,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/2/2025 0:00,23.1,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/2/2025 0:00,44.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/2/2025 0:00,178.5,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/2/2025 0:00,75.5,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/2/2025 0:00,38.4,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/2/2025 0:00,57.6,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/2/2025 0:00,49.6,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,9/2/2025 0:00,1119.9,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/2/2025 0:00,178.5,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/3/2025 0:00,1516.3,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/10/2025 0:00,30.1,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/10/2025 0:00,122.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/10/2025 0:00,33.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/10/2025 0:00,112.6,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/10/2025 0:00,140.1,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/10/2025 0:00,54.6,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/10/2025 0:00,23.3,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/10/2025 0:00,31.5,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,9/10/2025 0:00,307.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/10/2025 0:00,94.6,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,9/12/2025 0:00,39,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,9/12/2025 0:00,1,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,9/12/2025 0:00,1,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,9/12/2025 0:00,34,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/17/2025 0:00,34.5,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/17/2025 0:00,1046.2,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/17/2025 0:00,172.3,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/17/2025 0:00,135.4,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/17/2025 0:00,488.4,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/17/2025 0:00,56.5,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/17/2025 0:00,51.2,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/17/2025 0:00,40.4,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,9/17/2025 0:00,238.2,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/17/2025 0:00,248.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/22/2025 0:00,344.8,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/22/2025 0:00,204.6,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/22/2025 0:00,46.5,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/22/2025 0:00,49.5,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/22/2025 0:00,344.8,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/22/2025 0:00,1732.9,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/22/2025 0:00,95.9,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/22/2025 0:00,88.4,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/22/2025 0:00,709.45,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,9/22/2025 0:00,517.2,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,9/24/2025 0:00,4.1,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,9/24/2025 0:00,16.6,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,9/24/2025 0:00,39.9,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,9/24/2025 0:00,52,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,9/24/2025 0:00,27.7,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,5/27/2026 0:00,658.8,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,5/27/2026 0:00,1986.3,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,5/27/2026 0:00,95.9,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,5/27/2026 0:00,113.7,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,5/27/2026 0:00,172.3,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,5/27/2026 0:00,114.5,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,5/27/2026 0:00,60.2,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,5/27/2026 0:00,113.7,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,5/27/2026 0:00,1046.2,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,5/27/2026 0:00,2419.6,>,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,5/26/2026 0:00,5.25,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,5/26/2026 0:00,816.4,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,5/26/2026 0:00,98.8,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,5/26/2026 0:00,50.4,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,5/26/2026 0:00,74.9,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/4/2026 0:00,57.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/4/2026 0:00,52.9,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/4/2026 0:00,24.1,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/4/2026 0:00,19.7,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/4/2026 0:00,77.6,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/4/2026 0:00,133.3,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/4/2026 0:00,23.3,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/4/2026 0:00,16,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/4/2026 0:00,75.2,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,6/4/2026 0:00,2419.6,>,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/10/2026 0:00,410.6,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/10/2026 0:00,88.4,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/10/2026 0:00,39.9,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/10/2026 0:00,51.2,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/10/2026 0:00,920.8,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/10/2026 0:00,172.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/10/2026 0:00,46.85,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/10/2026 0:00,43.7,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/10/2026 0:00,93.3,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,6/10/2026 0:00,365.4,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,6/9/2026 0:00,12.75,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,6/9/2026 0:00,19.9,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,6/9/2026 0:00,686.7,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,6/9/2026 0:00,214.3,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,6/9/2026 0:00,435.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/15/2026 0:00,70.6,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/15/2026 0:00,83.9,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/15/2026 0:00,53.9,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/15/2026 0:00,32.7,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/15/2026 0:00,146.7,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/15/2026 0:00,547.5,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/15/2026 0:00,98.8,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/15/2026 0:00,42,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/15/2026 0:00,172.3,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,6/15/2026 0:00,365.4,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,6/22/2026 0:00,107.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,6/22/2026 0:00,67.7,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,6/22/2026 0:00,70.8,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,6/22/2026 0:00,58.1,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,6/22/2026 0:00,7.4,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,6/22/2026 0:00,51.65,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,6/22/2026 0:00,1299.7,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,6/22/2026 0:00,35.9,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,6/22/2026 0:00,167,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,6/22/2026 0:00,60.2,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,6/26/2026 0:00,1,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,6/26/2026 0:00,3,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,6/26/2026 0:00,24.3,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,6/26/2026 0:00,16.1,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,6/26/2026 0:00,33.6,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/1/2026 0:00,172.5,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/1/2026 0:00,110.6,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/1/2026 0:00,69.5,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/1/2026 0:00,66.8,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/1/2026 0:00,32.7,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/1/2026 0:00,62,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,7/1/2026 0:00,920.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/1/2026 0:00,52.9,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/1/2026 0:00,115.3,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/1/2026 0:00,84.2,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/9/2026 0:00,45.3,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/9/2026 0:00,53.6,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/9/2026 0:00,52.9,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/9/2026 0:00,55.4,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/9/2026 0:00,57.3,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/9/2026 0:00,61.7,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,7/9/2026 0:00,517.2,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/9/2026 0:00,81.3,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/9/2026 0:00,151.5,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/9/2026 0:00,90.6,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,7/10/2026 0:00,26.2,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,7/10/2026 0:00,8.5,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,7/10/2026 0:00,77.1,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,7/10/2026 0:00,21.8,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,7/10/2026 0:00,75.6,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/15/2026 0:00,113,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/15/2026 0:00,272.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/15/2026 0:00,43.7,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/15/2026 0:00,25.6,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/15/2026 0:00,22.8,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/15/2026 0:00,29.9,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,7/15/2026 0:00,2419.6,>,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/15/2026 0:00,48.7,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/15/2026 0:00,121.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/15/2026 0:00,118.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/22/2026 0:00,109.4,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/22/2026 0:00,131.7,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/22/2026 0:00,30.5,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/22/2026 0:00,22.6,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/22/2026 0:00,90.9,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/22/2026 0:00,11,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/22/2026 0:00,59.1,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/22/2026 0:00,44.3,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/22/2026 0:00,124.6,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,7/22/2026 0:00,866.4,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,7/27/2026 0:00,3,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,7/27/2026 0:00,40,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,7/27/2026 0:00,45,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,7/27/2026 0:00,73.8,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,7/27/2026 0:00,27.9,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,7/29/2026 0:00,461.1,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,7/29/2026 0:00,101.2,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,7/29/2026 0:00,104.6,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,7/29/2026 0:00,44.1,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,7/29/2026 0:00,98.8,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,7/29/2026 0:00,344.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,7/29/2026 0:00,37.9,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,7/29/2026 0:00,113.4,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,7/29/2026 0:00,155.3,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,7/29/2026 0:00,648.8,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/5/2026 0:00,2419.6,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/5/2026 0:00,98.8,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/5/2026 0:00,37.9,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/5/2026 0:00,26.2,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/5/2026 0:00,155.65,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/5/2026 0:00,248.9,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/5/2026 0:00,135.4,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/5/2026 0:00,48,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/5/2026 0:00,191.8,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,8/5/2026 0:00,2419.6,>,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/13/2026 0:00,308.2,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/13/2026 0:00,344.1,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/13/2026 0:00,165.8,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/13/2026 0:00,38.8,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/13/2026 0:00,37.4,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/13/2026 0:00,38.8,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.4689845,-83.3110926,8/13/2026 0:00,228.2,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/13/2026 0:00,68.3,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/13/2026 0:00,2419.6,>,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/13/2026 0:00,187.2,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,8/13/2026 0:00,11,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,8/13/2026 0:00,2,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,8/13/2026 0:00,50.4,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,8/13/2026 0:00,51.2,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,8/13/2026 0:00,48.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/19/2026 0:00,201.4,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/19/2026 0:00,114.5,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/19/2026 0:00,48.8,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/19/2026 0:00,12.1,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/19/2026 0:00,124.6,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/19/2026 0:00,260.2,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/19/2026 0:00,135.4,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/19/2026 0:00,88,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/19/2026 0:00,127.4,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.46898,-83.3111,8/19/2026 0:00,1553.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,8/25/2026 0:00,579.4,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,8/25/2026 0:00,9.7,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,8/25/2026 0:00,6.3,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,8/25/2026 0:00,10.8,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,8/25/2026 0:00,133.1,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,8/25/2026 0:00,290.9,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,8/25/2026 0:00,23.8,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,8/25/2026 0:00,547.5,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,8/25/2026 0:00,30.15,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.46898,-83.3111,8/25/2026 0:00,2419.6,>,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,8/28/2026 0:00,4.1,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,8/28/2026 0:00,1,\u003c,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,8/28/2026 0:00,45.7,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,8/28/2026 0:00,44.3,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,8/28/2026 0:00,52.1,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/3/2026 0:00,17.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/3/2026 0:00,90.8,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/3/2026 0:00,25,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/3/2026 0:00,11.8,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/3/2026 0:00,62.5,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/3/2026 0:00,93.3,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/3/2026 0:00,41,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/3/2026 0:00,20.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/3/2026 0:00,37.4,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.46898,-83.3111,9/3/2026 0:00,133.3,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/8/2026 0:00,22.3,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/8/2026 0:00,43.1,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/8/2026 0:00,16.1,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/8/2026 0:00,13.5,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/8/2026 0:00,73.8,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/8/2026 0:00,90.8,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/8/2026 0:00,38.9,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/8/2026 0:00,16,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/8/2026 0:00,31.5,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.46898,-83.3111,9/8/2026 0:00,248.9,,Colilert-24,,\r\nBLUEHOLE,Blue Hole,Cheoah River,35.3834,-83.871,9/9/2026 0:00,3.1,,Colilert-24,,\r\nCHEOAHBEAC,Cheoah Beach,Cheoah River,35.3718,-83.8686,9/9/2026 0:00,1,,Colilert-24,,\r\nBIGSNOWBIR,Big Snowbird - Rec Center,Snowbird Creek,35.3029,-83.8746,9/9/2026 0:00,28.2,,Colilert-24,,\r\nLITTLESNOW,Little Snowbird - Singing Ground,Little Snowbird Creek,35.2772,-83.8771,9/9/2026 0:00,21.6,,Colilert-24,,\r\nCHEKELELEE,Chekelelee Straight,Snowbird Creek,35.3164,-83.8657,9/9/2026 0:00,29.85,,Colilert-24,,\r\nKITUWAH,Kituwah Mound,Tuckasegee River,35.4428,-83.3969,9/17/2026 0:00,45.4,,Colilert-24,,\r\nISLAND,Island Park,Oconaluftee River,35.477,-83.3196,9/17/2026 0:00,196.8,,Colilert-24,,\r\nPINEYGROVE,Piney Grove,Oconaluftee River,35.501,-83.2987,9/17/2026 0:00,9.5,,Colilert-24,,\r\nCCS,CCS,Raven Fork,35.5155,-83.2985,9/17/2026 0:00,2,,Colilert-24,,\r\nWHITETREE,Road to Soco Apartments,Soco Creek,35.4691,-83.2809,9/17/2026 0:00,64.4,,Colilert-24,,\r\nHAPPYHOLID,Happy Holiday Campground,Soco Creek,35.4719,-83.2504,9/17/2026 0:00,48.05,,Colilert-24,,\r\nSMILEYLITT,Smiley Littlejohn,Soco Creek,35.4681,-83.2415,9/17/2026 0:00,25.9,,Colilert-24,,\r\nLONGMAN,Blue Ridge Parkway Bridge,Oconaluftee River,35.506,-83.3009,9/17/2026 0:00,16.1,,Colilert-24,,\r\nJENKINS,Oconaluftee River at Jenkins Crossing,Oconaluftee River,35.4615,-83.3532,9/17/2026 0:00,68.9,,Colilert-24,,\r\nWENDYS,Lazy Turtle Campground,Soco Creek,35.46898,-83.3111,9/17/2026 0:00,261.3,,Colilert-24,,\r\n";</script><script src="js/app.js?v=12"></script>
+<script src="js/navigation.js"></script></body>
 </html>
