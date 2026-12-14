@@ -14,27 +14,51 @@ function gm(values){
   return Math.exp(s / v.length);
 }
 function parseSampleDate(x){
-  if (x===null || x===undefined || x==='') return null;
-  if (typeof x === 'number' && isFinite(x)) {
-    const ms = Math.round((x - 25569) * 86400 * 1000);
-    return new Date(ms);
-  }
+
   const s = String(x).trim();
   let m;
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
   if (m){
     const Y=+m[1], M=+m[2]-1, D=+m[3], h=+(m[4]||0), mi=+(m[5]||0), se=+(m[6]||0);
-    return new Date(Y,M,D,h,mi,se);
+    return checkedDate(Y,M,D,h,mi,se);
   }
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i);
   if (m){
     let M=+m[1], D=+m[2], Y=+m[3]; if(Y<100) Y=2000+Y;
     let h=+(m[4]||0), mi=+(m[5]||0), se=+(m[6]||0); const ap=(m[7]||'').toUpperCase();
-    if(ap==='PM'&&h<12)h+=12; if(ap==='AM'&&h===12)h=0;
-    return new Date(Y,M-1,D,h,mi,se);
+    if(ap && (h<1 || h>12))return null;    if(ap==='PM'&&h<12)h+=12; if(ap==='AM'&&h===12)h=0;
+    return checkedDate(Y,M-1,D,h,mi,se);
   }
-  const d = new Date(s);
-  return isNaN(d)? null : d;
+  return null;
+
+}
+function checkedDate(y,m,d,h,min,sec){
+  const date=new Date(y,m,d,h,min,sec);
+  return y>=2000 && date.getFullYear()===y && date.getMonth()===m && date.getDate()===d &&
+    h<24 && min<60 && sec<60 ? date : null;
+}
+// Include the collection date and 29 preceding calendar dates, across clock changes.
+function windowStart(date){
+  return new Date(date.getFullYear(),date.getMonth(),date.getDate()-29);
+}
+function limitKind(rows){
+  const above=rows.some(r=>r.__qual==='>'), below=rows.some(r=>r.__qual==='<');
+  return above ? (below?'mixed':'lower') : (below?'upper':'');
+}
+function summaryText(value,kind){
+  if(value==null)return 'Not enough collections';
+  // Round bounds outward. A rounded lower bound must never overstate the minimum.
+  if(kind==='lower')return 'at least '+Math.floor(value*10)/10;
+  if(kind==='upper')return 'at most '+Math.ceil(value*10)/10;
+  return (kind==='mixed'?'estimate of ':'')+formatNumber(value);
+}
+function unavailable(){
+  const el=document.getElementById('dataAge');
+  if(el)el.textContent='Collection results are unavailable. Follow posted advisories.';
+  for(const id of ['snapshotText','latestAdvisorySitesList','gmAdvisorySitesList','cautionSitesList','siteStatusCards','chartStatusNote']){
+    const target=document.getElementById(id);
+    if(target)target.textContent='Results unavailable.';
+  }
 }
 function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 function escapeHtml(s){
@@ -55,7 +79,7 @@ function palette(){
 function statusFor(val, gm30, n30){
   const T = thresholds();
   const P = palette();
-  if(!Number.isFinite(val)||val<0)return {code:'Unavailable',color:'#778477'};
+  if(!Number.isFinite(val)||val<=0)return {code:'Unavailable',color:'#778477'};
   if (isFinite(val) && val >= T.stv) return {code:'Advisory', color:P.advisory};
   if (n30 >= 2 && gm30 != null && gm30 >= T.gm) return {code:'Advisory', color:(P.gmAdvisory || '#C2410C')};
   if (isFinite(val) && val >= T.legacy_single_sample && val < T.stv) return {code:'Caution', color:P.caution};
@@ -72,66 +96,20 @@ function siteStatusClass(siteOrStatus){
 }
 function publicGuidance(status){return 'Historical collection only. Follow posted advisories; today’s conditions are not established.';}
 
-function statusDetails(val, gm30, n30, status){
-  const T = thresholds();
-  const valueText = formatNumber(val);
-  const gmText = (n30 >= 2 && gm30 != null && isFinite(gm30)) ? formatNumber(gm30) : 'not calculated';
-  const latestHigh = isFinite(val) && val >= T.stv;
-  const gmHigh = n30 >= 2 && gm30 != null && isFinite(gm30) && gm30 >= T.gm;
-  const cautionHigh = isFinite(val) && val >= T.legacy_single_sample && val < T.stv;
-
-  if(status === 'Advisory'){
-    if(latestHigh && gmHigh){
-      return {
-        driver:'Latest collection + 30-day GM',
-        display_status:'Advisory (latest + GM)',
-        reason:`Latest collection is ${valueText} E. coli /100 mL and 30-day GM is ${gmText} E. coli /100 mL; both are at or above Advisory thresholds.`
-      };
-    }
-    if(gmHigh){
-      return {
-        driver:'30-day GM',
-        display_status:'Advisory (30-day GM)',
-        reason:`30-day GM is ${gmText} E. coli /100 mL, at or above the GM Advisory threshold of ${T.gm}. The latest collection may look lower, but recent overall conditions are still elevated.`
-      };
-    }
-    return {
-      driver:'Latest collection',
-      display_status:'Advisory (latest collection)',
-      reason:`Latest collection is ${valueText} E. coli /100 mL, at or above the single-collection Advisory threshold of ${T.stv}.`
-    };
-  }
-
-  if(status === 'Caution'){
-    return {
-      driver:'Latest collection',
-      display_status:'Caution (latest collection)',
-      reason:`Latest collection is ${valueText} E. coli /100 mL, which falls in the Caution range (${T.legacy_single_sample}–${T.stv - 1}).`
-    };
-  }
-
-  if(n30 >= 2){
-    return {
-      driver:'Below thresholds',
-      display_status:'Good',
-      reason:`Latest collection is below the Caution range and the 30-day GM is ${gmText} E. coli /100 mL, below the GM Advisory threshold of ${T.gm}.`
-    };
-  }
-  return {
-    driver:'Latest collection below Caution',
-    display_status:'Good',
-    reason:`Latest collection is below the Caution range. A 30-day GM needs at least 2 recent collections and is not currently calculated for this site.`
-  };
+function statusDetails(val, gm30, n30, status, qualifier, kind){
+  const T=thresholds();
+  const high=val>=T.stv, raised=n30>=2 && gm30>=T.gm;
+  const driver=high?'Latest collection':raised?'30-day GM':'Latest collection';
+  const band=high?'at or above '+T.stv:val>=T.legacy_single_sample?'from '+T.legacy_single_sample+' to below '+T.stv:'below '+T.legacy_single_sample;
+  const result='The last collection was '+qualifier+formatNumber(val)+' per 100 mL ('+band+'). ';
+  const mean=n30<2?'A 30-day summary needs at least two collections.':
+    'The 30-day geometric mean was '+summaryText(gm30,kind)+' per 100 mL. The dashboard compares this summary with '+T.gm+'.';
+  return {driver,reason:result+mean};
 }
 
 function snapshotSentence(advCount,cauCount,total){return total+' monitored sites · Dated collection history, not a current swimming advisory.';}
-function latestBandLabel(v){
-  const T = thresholds();
-  if(isFinite(v) && v >= T.stv) return 'Latest high';
-  if(isFinite(v) && v >= T.legacy_single_sample) return 'Latest elevated';
-  if(isFinite(v)) return 'Latest below Caution';
-  return 'Latest unavailable';
-}
+function latestBandLabel(){return 'Last collection';}
+
 function renderSiteChipList(id, sites, status, emptyText, metric=false){
   const el = document.getElementById(id);
   if(!el) return;
@@ -143,8 +121,8 @@ function renderSiteChipList(id, sites, status, emptyText, metric=false){
   }
   el.classList.remove('empty');
   el.innerHTML = sites.map(s => {
-    const cls = siteStatusClass(s);
-    const gmText = s.n30>=2 && s.gm30 ? formatNumber(s.gm30) : '—';
+    const cls = status==='Caution'?'caution':siteStatusClass(s);
+    const gmText = summaryText(s.gm30,s.limit);
     const title = `${escapeHtml(s.waterbody)} • ${formatDate(s.latest_dt)} • ${escapeHtml(s.reason)}`;
     if(metric){
       return `<span class="site-chip metric ${cls}" title="${title}"><strong>${escapeHtml(s.site_name)}</strong><span>${latestBandLabel(s.latest_value)}: ${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span><span>30-day GM: ${gmText}</span></span>`;
@@ -155,10 +133,8 @@ function renderSiteChipList(id, sites, status, emptyText, metric=false){
 function formatDate(d){ return d instanceof Date && !isNaN(d) ? d.toLocaleDateString() : '—'; }
 function formatNumber(x){
   if(x == null || !isFinite(x)) return '—';
-  if(x >= 1000) return Number(x).toLocaleString(undefined, {maximumFractionDigits:0});
-  if(x >= 100) return Number(x).toFixed(0);
-  if(x >= 10) return Number(x).toFixed(1).replace(/\.0$/,'');
-  return Number(x).toFixed(1).replace(/\.0$/,'');
+  return Number(x).toLocaleString('en-US',{maximumFractionDigits:3});
+
 }
 function setKpi(boxId, labelId, valueId, count, singular, plural, colorClass){
   const box = document.getElementById(boxId);
@@ -175,20 +151,15 @@ async function main(){
   const csvUrl = `data/ecoli_samples.csv?v=${Date.now()}`;
   let text = '';
   try{
-    if(window.EBCI_PREVIEW_CSV!==undefined){text=window.EBCI_PREVIEW_CSV;}else{const response=await fetch(csvUrl,{cache:'no-store'});if(!response.ok)throw new Error('Source request failed');text=await response.text();}
+    const response=await fetch(csvUrl,{cache:'no-store'}); if(!response.ok)throw new Error('Source request failed'); text=await response.text();
   } catch(err){
-    const snapshot = document.getElementById('snapshotText');
-    if(snapshot) snapshot.textContent = 'Could not load data/ecoli_samples.csv. When testing locally, run the dashboard through a local web server instead of opening index.html directly.';
-    renderSiteChipList('latestAdvisorySitesList', [], 'Advisory', 'Data could not be loaded.', true);
-    renderSiteChipList('gmAdvisorySitesList', [], 'Advisory', 'Data could not be loaded.', true);
-    renderSiteChipList('cautionSitesList', [], 'Caution', 'Data could not be loaded.', true);
-    console.error(err);
-    return;
+    return unavailable();
+
   }
 
-  const parsed = Papa.parse(text, {header:true, dynamicTyping:true, skipEmptyLines:true});
+  const parsed = Papa.parse(text, {header:true, dynamicTyping:false, skipEmptyLines:true});
   const allRows = parsed.data || [];
-  if (!allRows.length){ return; }
+  if(parsed.errors.length || !allRows.length || !parsed.meta.fields.includes('qualifier'))return unavailable();
 
   const FIRST = allRows.find(r=>r && Object.keys(r).length>0) || allRows[0];
   const ecoliAliases = ['ecolicfu100ml','ecolimpn100ml','ecoli100ml','ecoli','e.coli(cfu/100ml)','ecolicfu','ecoli(cfu/100ml)','ecolicfu/100ml','ecolimpn','ecoliresult','result'];
@@ -206,12 +177,13 @@ async function main(){
   const rows = allRows.filter(r=>r && (r[siteIdKey] || r[siteNameKey]));
   rows.forEach(r=>{
     r.__date = parseSampleDate(r[dateKey]);
-    const cell=r[ecoliKey]; let v = cell===null || cell===undefined || String(cell).trim()==='' ? NaN : Number(cell);
-    if(!Number.isFinite(v) && cell!==null && cell!==undefined && String(cell).trim()!==''){v=Number(String(cell).replace(/[, ]/g,''));}
+    const cell=String(r[ecoliKey]??'').trim();
+    const v=/^\d+(?:\.\d+)?$/.test(cell)?Number(cell):NaN;
+
     const q = String(r[qualKey]||'').trim();
-    if(q==='<'){ v = Math.max(1, v/2); }
+
     r.__reported = v; r.__qual = q;
-    r.__value = Number.isFinite(v) && v>=0 && ['', '<', '>'].includes(q) ? v : null;
+    r.__value = Number.isFinite(v) && v>0 && ['', '<', '>'].includes(q) ? v : null;
     r.__site_name = r[siteNameKey] || r[siteIdKey] || 'Site';
     r.__site_id = r[siteIdKey] || r.__site_name.toLowerCase().replace(/\s+/g,'-');
     r.lat = (r.lat==='' || r.lat==null)? null : Number(r.lat);
@@ -219,8 +191,14 @@ async function main(){
     r.waterbody = (r.waterbody && String(r.waterbody).trim().length>0) ? String(r.waterbody).trim() : 'Unspecified';
   });
 
-  const bySite = {};
+  const bySite = Object.create(null);
+  const seen=new Set();
+  if(rows.length!==allRows.length)return unavailable();
   for (const r of rows){
+    if(!r.__date || r.__value==null || r.__date>new Date())return unavailable();
+    const key=JSON.stringify([r.__site_id,+r.__date]);
+    if(seen.has(key))return unavailable();
+    seen.add(key);
     (bySite[r.__site_id] ||= {meta:r, samples:[]});
     bySite[r.__site_id].samples.push(r);
   }
@@ -235,12 +213,13 @@ async function main(){
     if(!o.samples.length) continue;
     const latest = o.samples[0];
     if(!mostRecent || latest.__date > mostRecent) mostRecent = latest.__date;
-    const cutoff = new Date(latest.__date.getTime() - 30*24*3600*1000);
+    const cutoff=windowStart(latest.__date);
     const vals30 = o.samples.filter(s=>s.__date >= cutoff).map(s=>s.__value);
     const n30 = vals30.filter(v => isFinite(v) && v > 0).length;
     const gm30 = gm(vals30);
     const stat = statusFor(latest.__value, gm30, n30);
-    const detail = statusDetails(latest.__value, gm30, n30, stat.code);
+    const limit=limitKind(o.samples.filter(r=>r.__date>=cutoff));
+    const detail=statusDetails(latest.__value,gm30,n30,stat.code,latest.__qual,limit);
     siteSummaries.push({
       site_id,
       site_name: latest.__site_name,
@@ -249,12 +228,12 @@ async function main(){
       lon: latest.lon,
       latest_value: latest.__value,
       reported_value:latest.__reported, qualifier:latest.__qual,
-      windowStart:cutoff, gmLowerBound:vals30.length>0 && o.samples.some(r=>r.__date>=cutoff && r.__qual==='>'),
+      windowStart:cutoff, limit,
       latest_dt: latest.__date,
       gm30,
       n30,
       status: stat.code,
-      display_status: stat.code==='Good' ? 'Past result: below comparison bands' : stat.code==='Caution' ? 'Past result: elevated' : 'Past result: above comparison band',
+      display_status: stat.code==='Good' ? 'Past result: below comparison bands' : stat.code==='Caution' ? 'Past result: elevated' : 'Past result: at or above a comparison level',
       driver: detail.driver,
       reason: detail.reason,
       color: stat.color,
@@ -266,9 +245,9 @@ async function main(){
   window.EBCI_REVIEW_SUMMARIES=siteSummaries;
   const T = thresholds();
   const latestAdvisorySites = siteSummaries.filter(s=>s.status==='Advisory' && isFinite(s.latest_value) && s.latest_value >= T.stv);
-  const gmAdvisorySites = siteSummaries.filter(s=>s.status==='Advisory' && !(isFinite(s.latest_value) && s.latest_value >= T.stv));
-  const cautionSites = siteSummaries.filter(s=>s.status==='Caution');
-  const advCount = latestAdvisorySites.length + gmAdvisorySites.length;
+  const gmAdvisorySites=siteSummaries.filter(s=>s.n30>=2 && s.gm30>=T.gm);
+  const cautionSites=siteSummaries.filter(s=>s.latest_value>=T.legacy_single_sample && s.latest_value<T.stv);
+  const advCount=siteSummaries.filter(s=>s.status==='Advisory').length;
   const cauCount = cautionSites.length;
   setKpi('kpi-total-box','kpi-total-label','kpi-total', siteSummaries.length, 'Site monitored', 'Sites monitored', null);
   setKpi('kpi-adv-box','kpi-adv-label','kpi-adv', advCount, 'Site in Advisory', 'Sites in Advisory', 'advisory');
@@ -280,7 +259,7 @@ async function main(){
   if(kpiDate) kpiDate.textContent = dateString;
   const snapshot = document.getElementById('snapshotText');
   if(snapshot) snapshot.textContent = snapshotSentence(advCount,cauCount,siteSummaries.length);
-  const asOf=new Date(); const cutoffNow=new Date(asOf.getTime()-30*86400000); const recent=siteSummaries.filter(s=>s.latest_dt>=cutoffNow).length;
+  const asOf=new Date(); const cutoffNow=windowStart(asOf); const recent=siteSummaries.filter(s=>s.latest_dt>=cutoffNow).length;
   document.getElementById('dataAge').textContent='Latest recorded collection: '+formatDate(mostRecent)+' · '+recent+' of '+siteSummaries.length+' sites with collections in the past 30 days. The 30-day count describes availability, not a safety rule.';
   siteSummaries.forEach(s=>{s.ageDays=Math.floor((asOf-s.latest_dt)/86400000);s.color='#778477';});
   document.getElementById('kpi-adv-label').textContent='Sites with collections in past 30 days';document.getElementById('kpi-adv').textContent=recent;
@@ -291,14 +270,14 @@ async function main(){
   gmAdvisorySites.sort((a,b)=> (b.gm30||0)-(a.gm30||0) || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
   cautionSites.sort((a,b)=> b.latest_value-a.latest_value || a.site_name.localeCompare(b.site_name, 'en', {sensitivity:'base'}));
 
-  renderSiteChipList('latestAdvisorySitesList', latestAdvisorySites, 'Advisory', 'No sites have a latest collection at the Advisory level.', true);
-  renderSiteChipList('gmAdvisorySitesList', gmAdvisorySites, 'Advisory', 'No sites are Advisory from the 30-day GM alone.', true);
-  renderSiteChipList('cautionSitesList', cautionSites, 'Caution', 'No Caution sites in the latest results.', true);
+  renderSiteChipList('latestAdvisorySitesList', latestAdvisorySites, 'Advisory', 'No sites in this group.', true);
+  renderSiteChipList('gmAdvisorySitesList', gmAdvisorySites, 'Advisory', 'No sites in this group.', true);
+  renderSiteChipList('cautionSitesList', cautionSites, 'Caution', 'No sites in this group.', true);
 
   const siteStatusCards=document.getElementById('siteStatusCards');
   if(siteStatusCards){
     const ordered=[...siteSummaries].sort((x,y)=>x.site_name.localeCompare(y.site_name));
-    siteStatusCards.innerHTML=ordered.map(s=>`<details class="site-result-row" data-search="${escapeHtml((s.site_name+' '+s.waterbody).toLowerCase())}"><summary><span class="site-name"><strong>${escapeHtml(s.site_name)}</strong><small>${escapeHtml(s.waterbody)}</small></span><span class="site-date">${formatDate(s.latest_dt)}<small>${s.ageDays} days ago</small></span><span class="site-result">${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span></summary><div class="site-expanded"><p><strong>Past result:</strong> ${escapeHtml(s.display_status.replace('Past result: ',''))}</p><p><strong>30-day summary:</strong> ${s.n30>=2?(s.gmLowerBound?'at least ':'')+formatNumber(s.gm30):'Not enough collections'} · ${s.n30} collections · ${formatDate(s.windowStart)}–${formatDate(s.latest_dt)}</p><details><summary>Calculation details</summary><p>${escapeHtml(s.reason)}</p></details><button type="button" class="history-link" data-site="${escapeHtml(s.site_name)}">View collection history</button></div></details>`).join('');
+    siteStatusCards.innerHTML=ordered.map(s=>`<details class="site-result-row" data-search="${escapeHtml((s.site_name+' '+s.waterbody).toLowerCase())}"><summary><span class="site-name"><strong>${escapeHtml(s.site_name)}</strong><small>${escapeHtml(s.waterbody)}</small></span><span class="site-date">${formatDate(s.latest_dt)}<small>${s.ageDays} days ago</small></span><span class="site-result">${escapeHtml(s.qualifier||'')}${formatNumber(s.reported_value)}</span></summary><div class="site-expanded"><p><strong>Past result:</strong> ${escapeHtml(s.display_status.replace('Past result: ',''))}</p><p><strong>30-day summary:</strong> ${s.n30>=2?summaryText(s.gm30,s.limit):'Not enough collections'} · ${s.n30} collections · ${formatDate(s.windowStart)}–${formatDate(s.latest_dt)}</p><details><summary>Calculation details</summary><p>${escapeHtml(s.reason)}</p></details><button type="button" class="history-link" data-site="${escapeHtml(s.site_name)}">View collection history</button></div></details>`).join('');
     siteStatusCards.addEventListener('click',event=>{const button=event.target.closest('[data-site]');if(!button)return;const selector=document.getElementById('siteFilter');selector.value=button.dataset.site;selector.dispatchEvent(new Event('change'));document.getElementById('history').scrollIntoView({behavior:'smooth',block:'start'});});
   }
 
@@ -317,7 +296,7 @@ async function main(){
   if(tbody){
     tbody.innerHTML = '';
     for (const s of siteSummaries){
-      const gmStr = (s.n30 >= 2 && s.gm30 && isFinite(s.gm30)) ? formatNumber(s.gm30) : '—';
+      const gmStr = (s.n30 >= 2 && s.gm30 && isFinite(s.gm30)) ? summaryText(s.gm30,s.limit) : '—';
       const tr = document.createElement('tr');
       tr.innerHTML =
         `<td><strong>${escapeHtml(s.site_name)}</strong></td>`+
@@ -330,7 +309,6 @@ async function main(){
       tbody.appendChild(tr);
     }
   }
-
 
   const siteSelect = document.getElementById('siteFilter');
   const latestChartDiv = document.getElementById('latestSampleChart');
@@ -408,64 +386,16 @@ async function main(){
       const positions=ordered.map((s,i)=>i),labels=ordered.map(s=>escapeHtml(s.site_name)+'<br>'+formatDate(s.latest_dt));
       latestChartDiv.style.height=Math.max(560,ordered.length*48+100)+'px';
       if(latestChartTitle)latestChartTitle.textContent='Last collection and 30-day summary by site';
-      const note=document.getElementById('chartStatusNote');if(note)note.textContent='Sites have different collection dates. Both series describe historical results, not today’s conditions.';
+      const note=document.getElementById('chartStatusNote');if(note)note.textContent='Sites have different collection dates. Bars show historical results. Select a bar for dates and reporting limits.';
       drawReviewChart(latestChartDiv,[
         {type:'bar',orientation:'h',name:'Last collected result',x:ordered.map(s=>s.latest_value),y:positions,marker:{color:'#426f5b'},customdata:ordered.map(s=>[formatDate(s.latest_dt),(s.qualifier||'')+formatNumber(s.reported_value),s.site_name]),hovertemplate:'<b>%{customdata[2]}</b><br>Collected %{customdata[0]}<br>Result: %{customdata[1]} /100 mL<extra></extra>'},
-        {type:'bar',orientation:'h',name:'30-day summary',x:ordered.map(s=>s.n30>=2?s.gm30:null),y:positions,marker:{color:'#aa783c'},customdata:ordered.map(s=>[formatDate(s.latest_dt),(s.gmLowerBound?'at least ':'')+formatNumber(s.gm30),s.site_name]),hovertemplate:'<b>%{customdata[2]}</b><br>30 days through %{customdata[0]}<br>Summary: %{customdata[1]} /100 mL<extra></extra>'}
+        {type:'bar',orientation:'h',name:'30-day summary',x:ordered.map(s=>s.n30>=2?s.gm30:null),y:positions,marker:{color:'#aa783c'},customdata:ordered.map(s=>[formatDate(s.latest_dt),summaryText(s.gm30,s.limit),s.site_name]),hovertemplate:'<b>%{customdata[2]}</b><br>30 days through %{customdata[0]}<br>Summary: %{customdata[1]} /100 mL<extra></extra>'}
       ],{barmode:'group',bargap:.32,bargroupgap:.12,xaxis:{title:'E. coli per 100 mL',rangemode:'tozero'},yaxis:{range:[ordered.length-.5,-.5],tickmode:'array',tickvals:positions,ticktext:labels,automargin:true,showgrid:false},showlegend:true,legend:{orientation:'h',x:0,y:-.09},hovermode:'closest'},chartConfig());
-    }
-
-    function renderAllSitesGmChart(){
-      showSingleChartMode();
-      const T = thresholds();
-      const P = palette();
-      const chartNote = document.getElementById('chartStatusNote');
-      if(chartNote){
-        chartNote.innerHTML = '<strong>Historical 30-day summaries.</strong> Each window ends on that site’s last collection date. A capped lab result can make this summary a lower-bound estimate. These are not current conditions.';
-      }
-      if(latestChartTitle) latestChartTitle.textContent = '30-day GM by site';
-      if(gmChartTitle) gmChartTitle.textContent = '30-day GM results';
-
-      const ordered = [...siteSummaries]
-        .filter(s=>s.n30 >= 2 && s.gm30 != null && isFinite(s.gm30))
-        .sort((a,b)=> statusRank(a.status)-statusRank(b.status) || b.gm30 - a.gm30 || a.site_name.localeCompare(b.site_name));
-      if(!ordered.length){
-        latestChartDiv.style.height = '280px';
-        drawReviewChart(latestChartDiv, [], noDataLayout('30-day GM by site', 'No site has enough collections in its historical window to calculate a 30-day GM.'), chartConfig());
-        return;
-      }
-      const y = ordered.map(s=>s.site_name);
-      const x = ordered.map(s=>s.gm30);
-      const height = Math.max(520, ordered.length * 36 + 170);
-      latestChartDiv.style.height = `${height}px`;
-      const custom = ordered.map(s=>[s.waterbody, s.display_status, formatDate(s.latest_dt), formatNumber(s.latest_value), s.n30, s.reason]);
-      const shapes = [
-        {type:'line', x0:T.gm, x1:T.gm, y0:0, y1:1, xref:'x', yref:'paper', line:{color:P.gmAdvisory || '#C2410C', width:3, dash:'dash'}}
-      ];
-      const annotations = [
-        {x:T.gm, y:1.08, xref:'x', yref:'paper', text:'126 GM reference', showarrow:false, font:{size:12, color:'#7c2d12'}, xanchor:'left'}
-      ];
-      const layout = baseHorizontalBarLayout('30-day geometric mean by site', '30-day GM (E. coli /100 mL)', height, shapes, annotations);
-      layout.xaxis.range = [0, Math.max(...x.filter(v=>isFinite(v)), T.gm, 1) * 1.18];
-      drawReviewChart(latestChartDiv, [{
-        type:'bar',
-        orientation:'h',
-        name:'30-day GM',
-        x,
-        y,
-        marker:{color:x.map(v=>v >= T.gm ? (P.gmAdvisory || '#C2410C') : (P.teal || '#38A3A5')), line:{color:'rgba(15,23,42,0.18)', width:1}},
-        text:x.map(v=>formatNumber(v)),
-        textposition:'outside',
-        cliponaxis:false,
-        textfont:{size:11},
-        customdata:custom,
-        hovertemplate:'<b>%{y}</b><br>Waterbody: %{customdata[0]}<br>30-day GM: %{x:.1f} E. coli /100 mL<br>Collections in GM: %{customdata[4]}<br>Latest result: %{customdata[3]} E. coli /100 mL<br>Status: %{customdata[1]}<br><br><b>Why:</b> %{customdata[5]}<extra></extra>'
-      }], layout, chartConfig());
     }
 
     function rollingGmSeries(points){
       return points.map(p=>{
-        const cutoff = new Date(p.__date.getTime() - 30*24*3600*1000);
+        const cutoff=windowStart(p.__date);
         const vals = points.filter(q=>q.__date >= cutoff && q.__date <= p.__date).map(q=>q.__value);
         const n = vals.filter(v=>isFinite(v) && v>0).length;
         return n >= 2 ? gm(vals) : null;
@@ -477,8 +407,8 @@ async function main(){
       const rolling=rollingGmSeries(points),xs=points.map(p=>p.__date),sampleY=points.map(p=>p.__value);
       const summaryX=[],summaryY=[],summaryHover=[];
       points.forEach((p,i)=>{if(i && p.__date-points[i-1].__date>30*86400000){summaryX.push(new Date((+p.__date + +points[i-1].__date)/2));summaryY.push(null);summaryHover.push(['','']);}
-        const cutoff=p.__date.getTime()-30*86400000,window=points.filter(q=>q.__date.getTime()>=cutoff && q.__date<=p.__date),upper=window.some(q=>q.__qual==='>');
-        summaryX.push(p.__date);summaryY.push(rolling[i]);summaryHover.push([window.length,(upper?'at least ':'')+formatNumber(rolling[i])]);});
+        const cutoff=windowStart(p.__date),window=points.filter(q=>q.__date>=cutoff && q.__date<=p.__date);
+        summaryX.push(p.__date);summaryY.push(rolling[i]);summaryHover.push([window.length,summaryText(rolling[i],limitKind(window))]);});
       const T=thresholds(),ymax=Math.max(...sampleY,...rolling.filter(v=>v!==null),T.stv,1)*1.18;
       latestChartDiv.style.height=window.innerWidth<600?'410px':'460px';
       if(latestChartTitle)latestChartTitle.textContent=site.site_name+' · collection history';
@@ -509,7 +439,6 @@ async function main(){
     renderSiteChart();
   }
 
-
 }
 
-document.addEventListener('DOMContentLoaded', main);
+document.addEventListener('DOMContentLoaded', ()=>main().catch(err=>{console.error(err);unavailable();}));
