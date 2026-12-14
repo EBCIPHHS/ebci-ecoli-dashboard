@@ -11,21 +11,37 @@
   <script src="vendor/papaparse.min.js?v=b8e870c5d2b2"></script>
   <script src="vendor/plotly.min.js?v=6d21266ce1bd"></script>
   <script src="js/config.js?v=814c3d59139a"></script>
-<link rel="stylesheet" href="css/redesign.css?v=7e176e6f76f1"></head>
+<link rel="stylesheet" href="css/redesign.css?v=7e176e6f76f1"><style>
+.ebci-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px;flex-wrap:wrap}
+.ebci-head>div:first-child{flex:1 1 360px;min-width:0}
+.ebci-head .hero-copy{margin:0}
+.ebci-head #snapshot-title{margin:0}
+.ebci-pair{margin-left:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,530px)}
+.ebci-pair .ebci-card{display:block;box-sizing:border-box;border:1px solid #bacbb9;border-radius:8px;background:#f5f8ef;color:#214939;text-align:left;text-decoration:none;padding:10px 13px;font:14px/1.35 "Segoe UI",sans-serif}
+.ebci-pair .ebci-card[aria-current]{background:#e2eddc;border-color:#688975;box-shadow:inset 3px 0 #416759}
+.ebci-pair a.ebci-card:hover{background:#edf3e7;border-color:#416759}
+.ebci-pair a.ebci-card:focus-visible{outline:3px solid #245e87;outline-offset:2px}
+.ebci-pair .ebci-card b{display:block;font-size:16px;line-height:1.2;margin:4px 0}
+.ebci-pair a b{text-decoration:underline;text-underline-offset:3px}
+.ebci-pair .ebci-card small{font:600 12px/1.25 "Segoe UI",sans-serif;color:#3a6252}
+@media(max-width:760px){.ebci-pair{width:100%}.ebci-pair .ebci-card{font-size:13px;padding:8px}.ebci-pair .ebci-card b{font-size:14px}}
+@media(max-width:365px){.ebci-pair{grid-template-columns:1fr}}
+</style>
+</head>
 
 <body>
   <a class="skip-link" href="#mainContent">Skip to dashboard content</a>
 
-  <aside class="site-sidebar"><div class="partner-logos" aria-label="Monitoring partners"><img src="assets/tribal-seal.png" alt="Eastern Band of Cherokee Indians"><img src="assets/natural-resources-logo.png" alt="Natural Resources"><img src="assets/water-quality-logo.png" alt="Water Quality"><img src="assets/phhs-logo.png" alt="Public Health and Human Services"></div><h2>Eastern Band of Cherokee Indians<br>River &amp; stream monitoring</h2><nav aria-label="Page sections"><a href="#mainContent" aria-current="page">Data snapshot</a><a href="#site-results">Results by site</a><a href="#sampling-map">Collection map</a><a href="#history">Collection history</a><a href="https://ebciphhs.github.io/ebci-wastewater-dashboard/" style="text-decoration:underline;text-underline-offset:3px">Wastewater monitoring <span aria-hidden="true">↗</span></a><a href="#faqs">FAQs</a></nav></aside>
+  <aside class="site-sidebar"><div class="partner-logos" aria-label="Monitoring partners"><img src="assets/tribal-seal.png" alt="Eastern Band of Cherokee Indians"><img src="assets/natural-resources-logo.png" alt="Natural Resources"><img src="assets/water-quality-logo.png" alt="Water Quality"><img src="assets/phhs-logo.png" alt="Public Health and Human Services"></div><h2>Eastern Band of Cherokee Indians<br>River &amp; stream monitoring</h2><nav aria-label="Page sections"><a href="#mainContent" aria-current="page">Data snapshot</a><a href="#site-results">Results by site</a><a href="#sampling-map">Collection map</a><a href="#history">Collection history</a><a href="#faqs">FAQs</a></nav></aside>
 
   <main id="mainContent" class="container">
     <section class="hero-card" aria-labelledby="snapshotTitle">
-      <div class="hero-copy">
+      <div class="ebci-head"><div class="hero-copy">
 
         <h2 id="snapshotTitle">Cherokee E. coli Water Quality Data Snapshot</h2>
         <p id="snapshotText" class="hero-text">Loading the latest collection results…</p>
         <p class="as-of">Most recent collection date: <strong id="lastUpdated">—</strong></p>
-      </div>
+      </div><div class="ebci-pair" role="navigation" aria-label="Cherokee dashboards"><a class="ebci-card" href="https://ebciphhs.github.io/ebci-wastewater-dashboard/"><small>View dashboard <span aria-hidden="true">&#8599;</span></small><b>Cherokee Wastewater Monitoring</b>Track local wastewater trends for flu, COVID-19 and RSV.</a><div class="ebci-card" aria-current="page"><small>&#10003; Current page</small><b>Cherokee River &amp; Stream Water Quality</b>Explore E. coli results for local rivers and streams.</div></div></div>
       <div class="data-caution" role="note"><strong>Past collections do not show today’s water conditions.</strong><p>Follow posted advisories.</p><details><summary>Why the date matters</summary><p>Conditions can change between collections, especially after rain. A low past result does not mean the water is safe today.</p><p>Water Quality reported on September 21, 2026 that routine recreational collections had ended for the season, with a return expected in spring. No exact restart date was given. <a href="https://theonefeather.com/2026/09/23/timber-committee-discusses-bear-hunting-air-and-water-quality-monitoring-and-more/">Seasonal monitoring update</a></p><span id="dataAge">Checking collection dates…</span></details></div><section class="more-results visible-result-groups" aria-labelledby="resultGroupsTitle"><h3 id="resultGroupsTitle">Result groups and calculations</h3><div class="snapshot-lists latest-snapshot-lists" aria-label="Historical result groups">
         <div class="snapshot-list-block latest-advisory-block">
           <div class="snapshot-list-heading"><span class="status-dot" aria-hidden="true"></span><strong>Past collection at or above 410</strong></div>
